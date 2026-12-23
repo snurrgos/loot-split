@@ -5,6 +5,10 @@
 Open the loot chests in the game, and Loot Split does the rest: it adds up what is in them, says what everybody gets, shows
 who takes what, and who pays whom at the end. Free, for Windows 10 and 11. Your party needs nothing but a link.
 
+> Loot Split is an independent fan project. It is not affiliated with, endorsed by or sponsored by Sandbox Interactive GmbH or Albion Online.
+>
+> **Use it at your own risk.** Loot Split reads the game's network traffic, which Albion Online's terms may not allow, and that could affect your account.
+
 ## [⬇ Download Loot Split for Windows](https://github.com/snurrgos/loot-split/raw/main/LootSplit.zip) (35 MB, version 22)
 
 1. Right-click the zip and choose "Extract All".
@@ -36,7 +40,7 @@ To remove it: Windows Settings, Apps, Loot Split.
   that is signed by its maker.
 - Your splits stay on your PC. Only while you open a party page, or join one, does that split also go over the internet to
   the people in it.
-- It is a fan tool, not made, approved or supported by Sandbox Interactive, who make Albion Online. You use it at your own risk.
+- Loot Split is an independent fan project. It is not affiliated with, endorsed by or sponsored by Sandbox Interactive GmbH or Albion Online.
 
 ## Together with your party
 
