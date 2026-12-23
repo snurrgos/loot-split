@@ -5,7 +5,7 @@
 Open the loot chests in the game, and Loot Split does the rest: it adds up what is in them, says what everybody gets, shows
 who takes what, and who pays whom at the end. Free, for Windows 10 and 11. Your party needs nothing but a link.
 
-## [⬇ Download Loot Split for Windows](https://github.com/snurrgos/loot-split/raw/main/LootSplit.zip) (35 MB, version 21)
+## [⬇ Download Loot Split for Windows](https://github.com/snurrgos/loot-split/raw/main/LootSplit.zip) (35 MB, version 22)
 
 1. Right-click the zip and choose "Extract All".
 2. Open the new folder and double-click "Install Loot Split".
@@ -50,11 +50,17 @@ The host chooses "I host the split" when Loot Split opens, presses "Open a party
 - **Without Loot Split:** open the link in a browser and follow the split there. Nothing to install.
 - **With Loot Split:** choose "I join somebody else's split" when it opens, and paste the link. Your own game then says what you took.
 
+**Messages.** Everybody on the party page can write to each other, with ready-made buttons such as "I want to go first" or their
+own words. You can mute anybody for yourself, and the host can send people out or switch messages off.
+
+**Your turn.** It says so in large letters, with a sound you can switch off. The host or the party leader changes the order by
+dragging the names, or with arrows.
+
 **The party leader** locks the chests in, says whose turn it is and ticks who has paid. That is the host, until they let somebody
 else lead. Nobody can take the lead from somebody else: they ask, and the party leader says yes or no.
 
 Whoever has the link can come in until the host locks the page, so do not post it in public. The page runs at Cloudflare, a
-hosting company. It holds character names and the split, never a password, and forgets the split when the host closes the
+hosting company. It holds character names, the split and the last 30 messages, never a password, and forgets the split when the host closes the
 page, or an hour after the host's program was last seen.
 
 ## Problem or idea?
@@ -65,7 +71,7 @@ names of players are not in the report. Everybody can read what you post here.
 
 ## Check the file
 
-SHA-256 of LootSplit.zip: `8f1741f6e506fb2b428c65388fdb3b8eb3a1a38697ac3e1be5b075c3897d37e3`
+SHA-256 of LootSplit.zip: `089d9032031a936d1b0eeecda8582d6690afbd01d3ee4edea06144feb53f8d2d`
 
 Free software under the GPL-3.0. The source is `loot-split.js` inside the zip. It comes with Node.js and the Cinzel lettering,
 each under its own free licence, also inside.
