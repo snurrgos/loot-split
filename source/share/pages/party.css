@@ -1,0 +1,10 @@
+main{ width:min(900px,100%); }
+.door{ max-width:440px; margin:7vh auto 0; text-align:center; } .door input[type=text]{ width:100%; min-height:56px; font-size:18px; text-align:center; } .door button{ width:100%; } .names{ display:grid; gap:10px; } .names button{ justify-content:flex-start; min-height:58px; font-size:16px; } .door .mark{ width:64px; margin:0 auto; display:block; }
+.tipset{ margin-top:28px; }
+/* on a phone the one button you need is always under your thumb */
+@media (max-width:560px){ #thumb:not(:empty){ position:sticky; bottom:10px; z-index:10; } #thumb button{ width:100%; min-height:58px; } } #thumb:empty{ display:none; }
+.names.two{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); } .names.two button{ min-width:0; font-size:16px; overflow-wrap:anywhere; text-align:left; padding:8px 12px; }
+/* with a mouse the button stands right under what is going on, not below everybody's loot */
+@media (min-width:561px){ #view{ display:flex; flex-direction:column; } #call, #sign, #top, #thumb{ order:-1; } #thumb button{ min-width:220px; } }
+#view > :empty{ display:none; }
+.soundset{ margin-top:10px; }

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Loot Split overlay</title><link rel="stylesheet" href="/pages/overlay.css"></head>
+<body class="over"><div id="stage">
+<div id="fx"></div>
+<div id="board">
+  <div id="head" class="metal">
+    <svg id="medal" viewBox="0 0 58 58" aria-hidden="true"><path d="M18 2h22l16 16v22L40 56H18L2 40V18z" fill="#14171D" stroke="#C09828" stroke-width="2"/><path d="M20 7h18l13 13v18L38 51H20L7 38V20z" fill="none" stroke="#5c440a" stroke-width="1.5"/><path d="M15 27c0-6 4-10 14-10s14 4 14 10zM15 30h28v12H15z" fill="#DCB365"/><path d="M15 28.5h28" stroke="#14171D" stroke-width="2"/><rect x="26" y="26" width="6" height="8" rx="1" fill="#14171D"/><circle cx="29" cy="30" r="1.4" fill="#ecd02d"/></svg>
+    <div class="fig"><span class="lbl">Party loot</span><b class="gold" id="total">0</b></div>
+    <div class="fig late" id="f-share" hidden><span class="lbl" id="n"></span><b class="gold" id="share"></b></div>
+    <div class="fig late" id="f-left" hidden><span class="lbl">Left to take</span><b class="gold" id="left"></b></div>
+  </div>
+  <div id="cols"></div>
+  <div class="lbl" id="more" hidden></div>
+  <div id="loose"></div>
+</div></div>
+<script src="/common/ui.js"></script><script src="/pages/overlay.js"></script></body></html>

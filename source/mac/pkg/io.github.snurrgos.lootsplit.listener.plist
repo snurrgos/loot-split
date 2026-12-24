@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- macOS keeps the socket file and starts the listener when Loot Split asks there. It does not run otherwise, also not after a restart. -->
+<plist version="1.0"><dict>
+	<key>Label</key><string>io.github.snurrgos.lootsplit.listener</string>
+	<key>ProgramArguments</key><array><string>/Library/Application Support/Loot Split/LootSplitListener</string></array>
+	<key>AssociatedBundleIdentifiers</key><array><string>io.github.snurrgos.lootsplit</string></array>
+	<key>Sockets</key><dict><key>Line</key><dict>
+		<key>SockPathName</key><string>/var/run/loot-split.sock</string>
+		<key>SockPathMode</key><integer>438</integer>
+	</dict></dict>
+	<key>ThrottleInterval</key><integer>1</integer>
+	<key>ProcessType</key><string>Interactive</string>
+</dict></plist>

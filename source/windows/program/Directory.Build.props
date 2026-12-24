@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <Version>23.0.0</Version>
+    <Product>Loot Split</Product>
+    <Company>Snurrgos</Company>
+    <Copyright>Free software, GPL-3.0-or-later</Copyright>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <DebugType>none</DebugType>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+</Project>

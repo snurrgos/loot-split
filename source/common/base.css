@@ -1,0 +1,119 @@
+/* Loot Split: one look for the program and the party page. Dark steel, brass edges and gold figures, the same as the board
+   on the stream overlay. States always have words or a shape too, never only a colour. */
+/* the font travels with the program, unchanged; its licence is common/fonts/fonts-license.txt */
+@font-face{ font-family:'Inter'; font-weight:100 900; font-display:swap; src:url('/common/fonts/Inter.ttf') format('truetype'); }
+@font-face{ font-family:'Cinzel'; font-weight:400 900; font-display:swap; src:url('/common/fonts/Cinzel.ttf') format('truetype'); }
+:root{ --night:#0b0e12; --steel:#141920; --plate:#1b2129; --raise:#262e38; --line:#323c48; --edge:#5b697a; --ink:#e8edf2; --soft:#a4b0bd; --gold:#f2c744; --brass:#b98d2a; --gold-ink:#1c1503; --good:#8fdcb4; --ask:#ffba75; --bad:#ffa294; --text:'Inter','Segoe UI',system-ui,-apple-system,sans-serif; --title:'Cinzel','Palatino Linotype',Palatino,Georgia,serif; color-scheme:dark; }
+*{ box-sizing:border-box; margin:0; }
+[hidden]{ display:none !important; }
+html{ scrollbar-color:#3c4754 transparent; }
+body{ background:radial-gradient(1000px 420px at 50% -140px,rgba(242,199,68,.15),transparent 70%),radial-gradient(700px 500px at 100% 100%,rgba(72,96,128,.16),transparent 70%),var(--night); background-attachment:fixed; color:var(--ink); font:16px/1.5 var(--text); min-height:100vh; -webkit-font-smoothing:antialiased; }
+h1,h2,h3{ line-height:1.2; text-wrap:balance; } h1,h2{ font-family:var(--title); font-weight:700; } h2{ font-size:28px; } h3{ font-size:16px; font-weight:600; }
+main{ width:min(1180px,100%); margin:0 auto; padding:18px 24px 48px; }
+button,input,select,textarea{ font:inherit; color:inherit; }
+button,a.btn{ display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; padding:8px 18px; border:1px solid var(--edge); border-radius:11px; background:linear-gradient(180deg,#2d3641,#232b34); color:inherit; font-weight:600; text-decoration:none; cursor:pointer; transition:border-color .15s,filter .15s,transform .1s; }
+button:hover,a.btn:hover{ border-color:#8a9bb0; filter:brightness(1.1); } button:active{ transform:translateY(1px); }
+button:disabled{ opacity:.45; cursor:default; } button:disabled,input:disabled{ pointer-events:none; }   /* so the explanation of a grey button works too, see tips.js */
+button.main{ min-height:50px; padding:10px 26px; border:0; background:linear-gradient(180deg,#ffe07a,#eab72f 55%,#d29a1c); color:var(--gold-ink); font-size:16px; font-weight:700; box-shadow:inset 0 1px 0 #fff3c0,0 6px 22px rgba(242,199,68,.22); } button.main:disabled{ box-shadow:none; }
+/* the next step: an arrow, a ring and a slow breath, so not by colour alone. It stands still when the system asks for less motion */
+button.next{ outline:2px solid #fff3c0; outline-offset:3px; animation:next 1.8s ease-in-out infinite; } button.next::after{ content:'→'; } @keyframes next{ 0%,100%{ box-shadow:0 0 0 5px rgba(242,199,68,.12); } 50%{ box-shadow:0 0 0 9px rgba(242,199,68,.34),0 0 26px 8px rgba(242,199,68,.3); } }
+@media (prefers-reduced-motion:reduce){ button.next{ box-shadow:0 0 0 7px rgba(242,199,68,.3); } }
+/* the one that matters less: no filling, but always a frame, so everybody sees that it is a button (2026-12-22) */
+button.quiet{ background:none; padding:8px 16px; font-weight:500; } button.quiet:hover{ background:var(--raise); }
+/* only a sign: a square. An empty one keeps the place, so that what stands beside it lines up in every row */
+.x{ flex:none; width:38px; } button.x{ min-height:38px; padding:0; }
+/* buttons under each other are as wide as each other */
+button.same{ flex:none; width:118px; padding-inline:6px; } .pair{ display:grid; grid-template-columns:1fr 1fr; gap:10px; } .pair button{ padding-inline:8px; }
+button.tiny{ min-height:34px; padding:4px 12px; border-radius:9px; font-size:14px; }
+:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+input[type=text],input[type=password],select,textarea{ min-height:42px; min-width:0; padding:8px 14px; border:1px solid var(--edge); border-radius:11px; background:#0e1217; } input::placeholder,textarea::placeholder{ color:#8794a3; } select{ background:var(--plate); font-weight:500; }
+label.row{ flex-wrap:nowrap; cursor:pointer; }
+/* a tick, and a switch: on has a tick inside, so it is not only the colour that says it */
+input[type=checkbox]{ appearance:none; flex:none; width:24px; height:24px; border:2px solid #6b7988; border-radius:7px; background:#0e1217 center/16px no-repeat; cursor:pointer; }
+input[type=checkbox]:checked{ border-color:var(--gold); background-color:var(--gold); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8' fill='none' stroke='%231c1503' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+input.switch{ position:relative; width:46px; height:26px; border-radius:13px; background-image:none; transition:background-color .15s; } input.switch::after{ content:''; position:absolute; left:3px; top:3px; width:16px; height:16px; border-radius:50%; background:#8d9aa8; transition:left .15s; }
+input.switch:checked{ background-image:none; } input.switch:checked::after{ left:22px; width:18px; height:18px; top:2px; background:var(--gold-ink) center/12px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8' fill='none' stroke='%23f2c744' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+input:disabled{ opacity:.5; }
+a{ color:var(--gold); }
+.num{ font-variant-numeric:tabular-nums; white-space:nowrap; }
+.soft{ color:var(--soft); } .small{ font-size:14px; } .good{ color:var(--good); } .ask{ color:var(--ask); } .bad{ color:var(--bad); }
+.row{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; } .grow{ flex:1; min-width:0; }
+.stack > * + *{ margin-top:14px; }
+.panel{ background:linear-gradient(180deg,var(--plate),var(--steel)); border:1px solid var(--line); border-radius:18px; padding:20px 22px; }
+/* the one thing to do now: brass around it, as on the board */
+.hero{ padding:28px 30px; border-color:rgba(185,141,42,.75); background:radial-gradient(520px 200px at 50% -40px,rgba(242,199,68,.13),transparent),linear-gradient(180deg,#20272f,#151a21); box-shadow:inset 0 0 0 4px #12161c,inset 0 0 0 5px rgba(185,141,42,.32),0 18px 50px rgba(0,0,0,.4); }
+.hero h2{ font-size:28px; } .hero > p{ max-width:66ch; }
+.now{ color:var(--gold); font-size:14px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; }
+.note{ padding:12px 16px; border-radius:12px; background:var(--raise); } .note.ask{ background:#33261a; border:1px solid #7a5630; color:#ffe0bd; } .note.bad{ background:#3a2320; border:1px solid #84483f; color:#ffd5cd; }
+/* the figures: what everybody gets comes first */
+.figs{ display:flex; flex-wrap:wrap; gap:10px 40px; align-items:flex-end; } .figs span{ display:block; font-size:14px; } .figs b{ display:block; font:700 28px/1.15 var(--text); font-variant-numeric:lining-nums tabular-nums; } .figs .big b{ font-size:50px; line-height:1.05; background:linear-gradient(180deg,#ffeaa0,#e4ae2b); -webkit-background-clip:text; background-clip:text; color:transparent; }
+/* THE LOOT AS ONE BAR, cut in as many pieces as there are shares. Each piece fills as its owner takes */
+.cutup{ display:flex; gap:3px; padding:4px; border:1px solid rgba(185,141,42,.6); border-radius:12px; background:#0c1014; } .cutup > div{ position:relative; flex:1; min-width:0; height:30px; overflow:hidden; background:#1c232b; } .cutup > div:first-child{ border-radius:8px 0 0 8px; } .cutup > div:last-child{ border-radius:0 8px 8px 0; } .cutup > div:only-child{ border-radius:8px; }
+.cutup i{ position:absolute; inset:0 auto 0 0; background:linear-gradient(180deg,#ffdf7d,#cf981d); transition:width .6s cubic-bezier(.2,.8,.2,1); } .cutup .over i{ background:repeating-linear-gradient(115deg,#ffba75 0 8px,#d98a3d 8px 16px); }
+.cutup b{ position:absolute; left:8px; right:8px; top:50%; transform:translateY(-50%); overflow:hidden; font-size:14px; line-height:1; padding:3px 0; text-overflow:ellipsis; white-space:nowrap; } .cutup b em{ display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis; padding:3px 7px; border-radius:6px; background:rgba(11,14,18,.82); font-style:normal; font-weight:600; vertical-align:middle; } .cutup .on{ box-shadow:inset 0 0 0 2px #fff4cd; }
+.whole p + .cutup, .whole .cutup + p{ margin-top:10px; }
+/* one person */
+.people{ display:grid; grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr)); gap:14px; }
+.person{ position:relative; background:linear-gradient(180deg,var(--plate),var(--steel)); border:1px solid var(--line); border-radius:16px; padding:16px; } .person.turn{ border-color:var(--gold); box-shadow:0 0 0 1px var(--gold),0 8px 30px rgba(242,199,68,.13); }
+.person > * + *{ margin-top:10px; } .person .name{ display:block; font-weight:700; font-size:18px; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .person > .row{ flex-wrap:nowrap; align-items:center; }
+.tag{ flex:none; padding:3px 10px; border:1px solid currentColor; border-radius:20px; font-size:14px; font-weight:600; } .turn .tag{ border-color:var(--gold); background:var(--gold); color:var(--gold-ink); } .done:not(.turn) .tag{ color:var(--good); }
+/* the ring: how much of the share is taken */
+.medal{ --p:0; position:relative; flex:none; display:grid; place-items:center; width:50px; height:50px; border-radius:50%; background:conic-gradient(var(--gold) calc(var(--p)*1%),#35404c 0); font:700 16px/1 var(--text); } .medal::before{ content:''; position:absolute; inset:4px; border-radius:50%; background:#151a21; } .medal > *{ position:relative; } .medal.over{ background:repeating-conic-gradient(var(--ask) 0 12deg,#7a5630 12deg 18deg); } .medal.s{ width:38px; height:38px; font-size:14px; } .medal.s::before{ inset:3px; }
+.items{ display:flex; flex-wrap:wrap; gap:7px; padding:0; list-style:none; }
+.item{ position:relative; width:54px; height:54px; border-radius:11px; background:radial-gradient(circle at 50% 35%,#2a333e,#12171d); border:1px solid var(--line); } .item img{ width:100%; height:100%; object-fit:contain; display:block; } .item .n{ position:absolute; right:4px; bottom:1px; font-size:12px; font-weight:700; text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000; } .item.guess{ border:2px dashed var(--ask); } .item.big{ width:64px; height:64px; }
+.list{ padding:0; list-style:none; } .list li{ display:flex; align-items:center; gap:12px; min-height:56px; padding:6px 0; border-top:1px solid rgba(255,255,255,.07); } .list li:first-child{ border:0; } .list li > select{ flex:none; width:min(210px,48%); } .list label{ display:flex; align-items:center; gap:12px; cursor:pointer; }
+/* who pays whom */
+.pay li{ min-height:64px; padding:8px 14px; margin-top:8px; border:1px solid var(--line); border-radius:13px; background:#12171d; } .pay li:first-child{ border:1px solid var(--line); margin:0; } .pay b.num{ font:700 22px/1 var(--text); color:var(--gold); } .pay .paid{ opacity:.75; } .pay .paid b.num{ color:var(--soft); }
+/* what to paste in the game */
+.say{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; padding:12px 14px; border:1px dashed #56657a; border-radius:13px; background:#10151b; } .say p{ flex:1 1 320px; font-size:16px; line-height:1.45; user-select:all; } .say + .say{ margin-top:8px; }
+details summary{ display:flex; align-items:center; gap:10px; min-height:42px; padding:6px 14px; border:1px solid var(--edge); border-radius:11px; cursor:pointer; list-style:none; font-weight:600; } summary:hover{ border-color:#8a9bb0; background:var(--raise); } details.panel{ padding:0; border:0; background:none; } summary::-webkit-details-marker{ display:none; } summary::before{ content:'▶'; font-size:12px; color:var(--gold); transition:transform .15s; } details[open] > summary::before{ transform:rotate(90deg); } details[open] > summary{ margin-bottom:12px; } 
+.scroll{ overflow-x:auto; }
+footer{ margin-top:36px; padding-top:16px; border-top:1px solid var(--line); color:var(--soft); font-size:14px; display:flex; flex-wrap:wrap; gap:4px 20px; justify-content:space-between; } footer a{ color:var(--ink); }
+header.top{ display:flex; align-items:center; gap:12px; margin-bottom:20px; } header.top h1{ font-size:22px; letter-spacing:.02em; } header.top img{ width:36px; height:36px; flex:none; }
+.lead{ margin:0; } .how{ margin:0; padding-left:20px; } .how li{ margin:5px 0; } .how li::marker{ color:var(--gold); font-weight:700; } .opts{ padding-top:14px; border-top:1px solid var(--line); }
+.can{ margin:8px 0 0; padding-left:18px; } .can li{ margin:6px 0; }
+@media (prefers-reduced-motion:no-preference){ .arrive{ animation:arrive .35s cubic-bezier(.2,.8,.2,1); } @keyframes arrive{ from{ opacity:0; transform:translateY(8px); } } }
+@media (prefers-reduced-motion:reduce){ *{ transition:none !important; animation:none !important; } }
+@media (max-width:560px){ main{ padding:12px 14px 40px; } .hero{ padding:20px 18px; border-radius:16px; } .hero h2{ font-size:22px; } .panel{ padding:16px; } .figs{ gap:8px 26px; } .figs .big b{ font-size:40px; } .figs b{ font-size:22px; } .people{ grid-template-columns:minmax(0,1fr); } .hero button.main{ width:100%; } }
+
+/* what a button does, see tips.js */
+#tip{ position:fixed; left:0; top:0; z-index:50; width:max-content; max-width:min(320px, calc(100vw - 16px)); padding:9px 13px; border:1px solid #66768a; border-radius:10px; background:#0e1217; color:var(--ink); font-size:14px; line-height:1.4; pointer-events:none; box-shadow:0 8px 24px #000a; }
+.abbr{ display:none; } button.wide{ width:100%; min-height:48px; border-color:rgba(185,141,42,.8); }
+@media (max-width:560px){ .abbr{ display:inline; } .whole-name{ display:none; } .cutup b{ left:3px; right:1px; } .cutup b em{ padding:3px 4px; } .many b{ font-size:12px; } .many b em{ padding:2px 3px; } }
+@media (hover:none){ .tipset{ display:none; } }
+.top2{ display:flex; flex-wrap:wrap; gap:22px 30px; align-items:flex-start; } .top2 > div:first-child{ flex:1 1 300px; } .top2 > .figs{ flex:0 1 auto; }
+.person{ display:flex; flex-direction:column; } .person > .acts, .person > .foot{ margin-top:auto; padding-top:12px; } .person > .acts + .foot{ margin-top:0; padding-top:10px; } .person .foot{ min-height:46px; } .person .x{ width:34px; min-height:34px; }
+@media (max-width:560px){ .figs .shares{ display:none; } }
+/* more people than the big cards are good for: smaller ones, side by side */
+.people.crowd{ grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr)); gap:10px; } .crowd .person{ padding:12px; } .crowd .person .name{ font-size:16px; }
+.person .grow{ min-width:0; } .person > .row > .tag{ margin-left:auto; } @media (max-width:560px){ .person > .row:first-child{ flex-wrap:wrap; } .person > .row:first-child > .grow{ flex:1 1 150px; } }
+.person .num{ white-space:normal; } .crowd .person > .row:first-child{ flex-wrap:wrap; } .crowd .person > .row:first-child > .grow{ flex:1 1 130px; } .crowd .num{ white-space:normal; }
+@media (max-width:560px){ .helm .list li{ flex-wrap:wrap; justify-content:flex-end; } .helm .list li > .grow{ flex:1 1 90px; } }
+@media (max-width:560px){ .panel .row > .grow{ flex-basis:150px; } .panel .row > .grow + select{ flex:1 1 100%; } }
+/* whose turn: a row of names in the order they take. The one who takes now has the gold edge and the words */
+.turnrow .names{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; } .turnrow .names .small{ white-space:nowrap; }
+/* the arrows are for whoever cannot drag: a line, not another box */
+.turnrow summary{ min-height:32px; padding:2px 0; border-color:transparent; background:none; color:var(--soft); font-size:14px; font-weight:500; } .turnrow summary:hover{ border-color:transparent; background:none; color:inherit; text-decoration:underline; }
+.turnrow .names button{ flex-direction:column; align-items:flex-start; gap:2px; padding:10px 14px; min-height:58px; text-align:left; cursor:grab; } .turnrow .names b{ max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.turnrow .names .on{ outline:2px solid var(--gold); outline-offset:-2px; } .turnrow .names .did b{ font-weight:500; opacity:.75; }
+.turnrow .names{ position:relative; } .turnrow .names button{ position:relative; padding-right:34px; -webkit-user-select:none; user-select:none; }
+.turnrow .grip{ position:absolute; top:0; right:0; bottom:0; display:grid; place-items:center; width:34px; color:var(--soft); font-size:18px; line-height:1; touch-action:none; cursor:grab; }
+.turnrow .dragging, .turnrow .dragging button, .turnrow .dragging .grip{ cursor:grabbing; } .turnrow .dragging button:not(.lifted){ transition:transform .16s ease; }
+.turnrow .names .lifted{ z-index:3; box-shadow:0 14px 34px rgba(0,0,0,.6); outline:2px solid var(--gold); outline-offset:0; transition:none; } .turnrow .names .landing{ transition:transform .16s ease; }
+.turnrow .free{ position:absolute; border:2px dashed var(--gold); border-radius:12px; pointer-events:none; }
+@media (prefers-reduced-motion:reduce){ .turnrow .dragging button, .turnrow .names .landing{ transition:none !important; } }
+/* your turn: nobody can miss it */
+.yourturn{ display:flex; align-items:center; gap:18px; padding:18px 22px; border:2px solid var(--gold); border-radius:16px; } .yourturn b{ display:block; font-size:22px; } .yourturn .sign{ font-size:28px; }
+.yourturn.mine{ color:#17130a; background:linear-gradient(180deg,#ffdc73,#e2a92a); animation:turn 1.4s ease-in-out 3; } .yourturn.mine b{ font-size:28px; } @keyframes turn{ 50%{ box-shadow:0 0 0 8px rgba(232,185,60,.35); } } @media (prefers-reduced-motion:reduce){ .yourturn.mine{ animation:none; } }
+/* messages */
+.talk{ list-style:none; margin:0; padding:0; display:grid; gap:10px; max-height:300px; overflow-y:auto; } .talk li{ display:grid; gap:4px; justify-items:start; min-width:0; } .talk li .row{ width:100%; } .talk p{ max-width:100%; margin:0; overflow-wrap:anywhere; } .talk li > p:not(.soft){ padding:8px 12px; border:1px solid var(--line); border-radius:12px; } .talk .mine{ justify-items:end; text-align:right; } .talk .mine > p{ border-color:var(--gold); text-align:left; }
+.talk .mute{ min-height:0; padding:3px 9px; font-size:12px; } .quick{ display:flex; flex-wrap:wrap; gap:8px; } .write{ display:flex; gap:8px; align-items:stretch; } .write textarea{ min-width:0; min-height:48px; resize:none; }
+#talk:empty{ display:none; }
+/* who has what */
+.line{ display:block; } .sum{ flex:none; text-align:right; } .list.over > li{ display:block; padding:14px 0; } .list.over .row{ flex-wrap:nowrap; } .took{ margin:10px 0 0; padding:0 0 0 50px; list-style:none; } .list .took li{ display:flex; gap:12px; min-height:0; padding:3px 0; border:0; font-size:14px; } .list.over p{ margin:6px 0 0; padding-left:50px; }
+.hero .list button.main{ flex:none; width:118px; min-height:44px; padding-inline:6px; font-size:16px; }
+body:has(.turnrow .dragging) #tip{ display:none; }
+/* what has to be chosen before it goes on */
+select.pick{ border-color:var(--gold); box-shadow:0 0 0 4px rgba(242,199,68,.2); }
+/* a way out of the row: at its far end, so nobody takes it for the next step */
+button.end{ margin-left:auto; } @media (max-width:560px){ button.end{ margin-left:0; } }

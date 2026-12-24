@@ -1,0 +1,14 @@
+{
+  "name": "loot-split",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Splits a party's loot in Albion Online. Free. Reads only what the game sends to your own PC.",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "start": "node app/main.js",
+    "demo": "node app/main.js --demo",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=20" },
+  "optionalDependencies": { "cap": "^0.2.1" }
+}

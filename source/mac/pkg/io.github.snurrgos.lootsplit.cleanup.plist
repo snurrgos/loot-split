@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- When Loot Split was put in the Trash, this takes the rest away. It looks when the program in Applications changes and at a start of the Mac, and ends at once if the program is there. -->
+<plist version="1.0"><dict>
+	<key>Label</key><string>io.github.snurrgos.lootsplit.cleanup</string>
+	<key>ProgramArguments</key><array><string>/Library/Application Support/Loot Split/cleanup.sh</string></array>
+	<key>AssociatedBundleIdentifiers</key><array><string>io.github.snurrgos.lootsplit</string></array>
+	<key>WatchPaths</key><array><string>/Applications/Loot Split.app</string></array>
+	<key>RunAtLoad</key><true/>
+	<key>ProcessType</key><string>Background</string>
+</dict></plist>

@@ -1,0 +1,8 @@
+#!/bin/sh
+# The installer has already asked to close Loot Split. An older listener is let go before its file is replaced.
+# The part that tidies up is let go too, so that it can't take a program that is being replaced for one that was thrown away.
+/bin/launchctl bootout system/io.github.snurrgos.lootsplit.cleanup 2>/dev/null
+# A Loot Split whose window is gone may still be on. It saves its split when it is told to stop.
+N="^/Library/Application Support/Loot Split/node "; /usr/bin/pkill -TERM -f "$N"; i=0; while /usr/bin/pgrep -f "$N" >/dev/null && [ $i -lt 20 ]; do /bin/sleep 0.5; i=$((i+1)); done; /usr/bin/pkill -KILL -f "$N"
+/bin/launchctl bootout system/io.github.snurrgos.lootsplit.listener 2>/dev/null
+exit 0

@@ -1,0 +1,3 @@
+Loot Split is an independent fan project. It is not affiliated with, endorsed by or sponsored by Sandbox Interactive GmbH or Albion Online.
+
+Use it at your own risk. Loot Split reads the game's network traffic, which Albion Online's terms may not allow, and that could affect your account.

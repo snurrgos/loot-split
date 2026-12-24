@@ -1,0 +1,4 @@
+Node.js 24.24.0 for the Mac: the file bin/node out of node-v24.24.0-darwin-arm64.tar.gz and -x64.tar.gz from nodejs.org, into vendor/node-mac/arm64
+and vendor/node-mac/x64. Signed by the makers of Node.js. Each line below is the sum of one of them; the build takes nothing else.
+83f766c7d54f39f0f8f99bf6ae4364c1db505399c2fb270155d3d975d2789c37  arm64
+2e7ddcf69ddc3c213d7bf1e9d01cfa979e8b2d55473968f74c3f2f8d7de987b1  x64

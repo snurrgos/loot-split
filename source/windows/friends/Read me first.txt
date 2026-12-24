@@ -1,0 +1,61 @@
+LOOT SPLIT
+Fair loot for your party in Albion Online, without the maths. Free. Made by Snurrgos, twitch.tv/snurrgos
+
+WHAT YOU NEED
+- Windows 10 or 11, on the same PC you play Albion on.
+- To press "Yes" when Windows asks, so your account has to be allowed to do that.
+Nothing else. All it needs is in this folder: no account, and nothing to download or install beside it.
+
+INSTALL
+1. Right-click the zip and choose "Extract All".
+2. Open the new folder and double-click "Install Loot Split".
+3. Windows may warn that it does not know the maker, because the program is not signed.
+   If you got the file from somebody you trust, choose "More info" and "Run anyway", or "Run".
+Loot Split opens by itself, and there is an icon on your desktop.
+
+EVERY TIME YOU PLAY
+1. Start Loot Split from the icon.
+2. Press "Allow it". Windows asks if PowerShell may make changes. That is the small part of Loot Split that
+   listens to the game, and Windows only lets an administrator do that. Press Yes.
+3. Change zone once in the game. Loot Split then says that it hears the game, and fills in your character's name.
+   You can also type the name yourself, exactly as in the game.
+
+WHAT IT DOES AND DOES NOT DO
+- It only reads what the game sends to your own PC. It sends nothing to the game and changes nothing in it.
+- It asks albion-online-data.com for prices and albiononline.com for item pictures. Only item names go there.
+- It asks GitHub, where Loot Split is kept, if there is a new version. Nothing about you goes there, and you can switch
+  it off in the Settings. It only takes a version that is signed by its maker.
+- Your splits stay on your PC, in the folder LootSplit in your user folder. Only while you open a party page, or join
+  one, does that split also go over the internet to the people in it. See below.
+- It is not made or approved by Sandbox Interactive, who make Albion Online.
+
+WITH FRIENDS
+ONE PERSON SCANS. That is the host, and best your party leader. Everybody else waits and takes nothing until the
+chests are locked in. Their programs do not scan, they only count what their own player takes afterwards.
+
+The host chooses "I host the split" when Loot Split opens, presses "Make an invite link", then "Copy the invite link", and sends the link to the party.
+- Without Loot Split: open the link in a browser and follow the split there. Nothing to install.
+- With Loot Split: choose "I join somebody else's split" when it opens, and paste the link. Your own game then says what
+  you took.
+THE PARTY LEADER locks the chests in, says whose turn it is and ticks who has paid. That is the host, until the host
+lets somebody else lead. Whoever wants the lead has to ask, and the party leader says yes or no.
+Whoever has the link can come in until the host locks the page. Do not post it in public.
+The page runs at Cloudflare, a hosting company. It holds character names and the split, never a password,
+and forgets the split when the host closes the page, or an hour after the host's program was last seen.
+
+UPDATE
+Loot Split tells you when a new version is out. Press "Update now", and it does the rest in a few seconds. You can also
+look for one yourself in the Menu. Your splits and settings are kept, and nothing is installed without your press.
+By hand works too: unpack the new zip and double-click "Install Loot Split" again.
+
+PROBLEM OR IDEA?
+Press Menu, then "Problem or idea?". You write what happened, copy the report and paste it on the page that opens. For that
+page you need a free GitHub account. Nothing is sent by itself. The names of players are not in the report, and you can
+read all of it first. The log it comes from stays on your PC: log.txt in the folder LootSplit.
+
+UNINSTALL
+Windows Settings, Apps, Loot Split, Uninstall. That takes away the program, its settings and your saved splits.
+
+The program is free software (GPL-3.0, see LICENSE.txt). Its source is loot-split.js in the folder "files".
+It runs on Node.js, which comes with it unchanged, under its own free licence (files\node-license.txt).
+The lettering is Cinzel, under its own free licence (files\fonts-license.txt).

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Only an administrator may change these: parts with administrator rights are among them.
+P="/Library/Application Support/Loot Split"; B=/Library/LaunchDaemons
+/usr/sbin/chown -R root:wheel "$P" && /bin/chmod -R go-w "$P" || exit 1
+for L in io.github.snurrgos.lootsplit.listener io.github.snurrgos.lootsplit.cleanup; do
+  /bin/cp "$P/$L.plist" "$B/$L.plist" && /usr/sbin/chown root:wheel "$B/$L.plist" && /bin/chmod 644 "$B/$L.plist" || exit 1
+  /bin/launchctl bootout system/$L 2>/dev/null
+  /bin/launchctl enable system/$L
+  /bin/launchctl bootstrap system "$B/$L.plist" || exit 1
+done
+exit 0

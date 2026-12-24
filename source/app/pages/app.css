@@ -1,0 +1,30 @@
+#error{ margin-bottom:14px; } #status{ gap:8px; }
+.pill{ display:inline-flex; align-items:center; gap:8px; min-height:36px; padding:5px 14px; border:1px solid var(--line); border-radius:20px; background:var(--steel); font-size:14px; font-weight:500; } button.pill:hover{ border-color:#66768a; }
+.dot{ flex:none; width:11px; height:11px; border-radius:50%; border:2px solid var(--ask); } .dot.good{ border:0; background:var(--good); }
+/* the way from the first name to the last silver */
+.steps{ display:flex; gap:8px; padding:0; margin:0 0 20px; list-style:none; } .steps li{ position:relative; flex:1; display:flex; align-items:center; gap:10px; min-width:0; color:var(--soft); font-size:16px; font-weight:500; } .steps li:last-child{ flex:none; } .steps li:not(:last-child)::after{ content:''; flex:1; height:2px; min-width:12px; background:var(--line); } .steps li.was::after{ background:var(--brass); }
+.steps b{ flex:none; display:grid; place-items:center; width:32px; height:32px; border:2px solid var(--line); border-radius:50%; font:700 16px/1 var(--text); } .steps .was b{ border-color:var(--brass); color:var(--gold); } .steps .now{ color:var(--ink); font-size:16px; letter-spacing:0; text-transform:none; } .steps .now b{ border:0; background:linear-gradient(180deg,#ffe07a,#d29a1c); color:var(--gold-ink); box-shadow:0 0 0 4px rgba(242,199,68,.2); }
+.cols{ display:flex; gap:20px; align-items:flex-start; } #work{ flex:1; min-width:0; } .side{ width:330px; flex:none; } .side > section:empty{ display:none; } @media (max-width:940px){ .cols{ flex-direction:column; } .cols > *{ width:100% !important; } }
+@media (max-width:640px){ .steps span{ display:none; } .steps .now span{ display:inline; } }
+.link{ width:100%; } .act{ margin-top:22px !important; }
+
+.wait{ display:grid; justify-items:center; gap:6px; padding:18px 0 8px; text-align:center; } .wait img{ width:200px; } @media (prefers-reduced-motion:no-preference){ .wait img{ animation:glow 2.6s ease-in-out infinite; } @keyframes glow{ 50%{ filter:drop-shadow(0 0 18px rgba(255,225,132,.5)); } } }
+.gate{ list-style:none; padding:0; display:grid; gap:12px; } .gate li{ padding:16px 18px; border:1px solid var(--line); border-radius:14px; background:#12171d; }
+#stop{ margin:0 0 14px; } #stop:empty{ display:none; } #stop .row.stop{ justify-content:flex-end; margin-top:-8px; }
+/* the menu: everything that is not about the split you are in */
+#shade{ position:fixed; inset:0; z-index:30; background:rgba(5,7,10,.66); backdrop-filter:blur(3px); }
+#menu{ position:fixed; top:0; right:0; bottom:0; z-index:31; width:min(430px,100%); overflow:auto; padding:20px 22px 30px; border-left:1px solid rgba(185,141,42,.6); background:linear-gradient(180deg,#1b2129,#11161c); box-shadow:-20px 0 60px #000a; } #menu h2{ font-size:22px; } @media (prefers-reduced-motion:no-preference){ #menu{ animation:slide .22s cubic-bezier(.2,.8,.2,1); } @keyframes slide{ from{ transform:translateX(40px); opacity:0; } } }
+.go{ display:grid; gap:8px; } .go button{ justify-content:flex-start; width:100%; min-height:64px; padding:10px 16px; text-align:left; } .go small{ display:block; color:var(--soft); font-size:14px; font-weight:400; } .go button > span:first-child{ width:26px; font-size:18px; text-align:center; }
+.cols:has(> .side > #leads:empty):has(> .side > #party:empty){ justify-content:center; }
+.cols:has(> .side > #leads:empty):has(> .side > #party:empty) > #work{ max-width:780px; } .cols:has(> .side > #leads:empty):has(> .side > #party:empty) > .side{ display:none; }
+.side .panel > select, .side .panel > button, .side details button{ width:100%; } .gate + .row{ padding-top:4px; }
+@media (max-width:640px){ header.top{ flex-wrap:wrap; } #status{ width:100%; } #status > :last-child{ margin-left:auto; } .sharers li{ flex-wrap:wrap; } .sharers li > .grow{ flex:1 1 calc(100% - 60px); } .sharers li > label{ flex:1; margin-left:50px; } .hero .act button{ width:100%; } }
+#news:not(:empty){ margin:0 0 20px; } #news .news{ margin:0; padding-left:20px; }
+.report{ max-height:260px; overflow:auto; margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font:14px/1.5 var(--text); } #menu textarea{ display:block; box-sizing:border-box; width:100%; margin:8px 0 0; resize:vertical; } #menu .how .stack, #menu .how li > div{ margin-top:8px; }
+#menu .how > li + li{ margin-top:18px; }
+.choices{ display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin:6px 0; } .choices button{ flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:6px; min-height:150px; padding:20px; text-align:left; white-space:normal; } .choices b{ font-size:18px; } .choices .soft{ font-weight:400; } .choices .sign{ font-size:28px; line-height:1.2; }
+.opts{ display:grid; gap:12px; justify-items:start; }
+.unread #steps,.unread #stop,.unread #news,.unread .cols,.unread #status{display:none}
+/* while it asks if the split is to be cancelled, only that question is bright */
+.asking .cols{opacity:.4;pointer-events:none}
+#notice,main > section.over{max-width:780px;margin-inline:auto}
