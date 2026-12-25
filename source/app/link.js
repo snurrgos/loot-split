@@ -54,7 +54,7 @@ class MemberLink {
     if (!this.on || this.busy) return; this.busy = true;
     try { const s = this.state && this.state.split, r = own.report(this.room, this.state && this.state.tags); const got = await this.post('report', { deaf: !!deaf, have: this.state ? this.v : '', heard: this.chat.rev, ...(s ? { id: s.id, ...r } : {}) }); const { chat, ...rest } = got; if (chat) this.chat = { on: !!chat.on, list: Array.isArray(chat.list) ? chat.list.slice(-40) : [], rev: String(chat.rev) }; if (!got.same) { this.v = got.v; this.state = rest; } this.problem = ''; this.lost = 0; }
     catch (e) { const gone = e.status === 404 && Date.now() - (this.lost = this.lost || Date.now()) > 5 * 60e3;   // the host's program makes it again, usually within seconds
-      if (e.status === 401 || e.status === 410 || gone) { this.on = false; this.state = null; this.problem = e.status !== 401 ? 'The host has closed the party page.' : 'The host has removed you from the party page.'; } else this.problem = (e.body && e.body.day ? e.message : 'No connection.') + ' What you take is kept, and sent when it is back.'; }
+      if (e.status === 401 || e.status === 410 || gone) { this.on = false; this.state = null; this.problem = e.status !== 401 ? 'The host has closed the party page.' : 'You are not on the party page any more. The host has started with a new party, sent you out or made a new invite. Should you be in? Ask them for the link.'; } else this.problem = (e.body && e.body.day ? e.message : 'No connection.') + ' What you take is kept, and sent when it is back.'; }
     finally { this.busy = false; }
   }
   keep() { const { on, url, room, link, cookie } = this; return { on, url, room, link, cookie }; }   // for a restart

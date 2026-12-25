@@ -15,7 +15,7 @@ const { json, file, body, live } = require('../lib/http'), { HostLink, MemberLin
 const HOME = globalThis.LOOT ? path.join(require('os').homedir(), 'LootSplit') : path.join(__dirname, '..', 'data');
 /* The number an update compares goes up by one each time. People see it as 2.0, 2.1 and so on (25 December 2026) */
 const nice = v => v >= 31 ? '2.' + (v - 31) : String(v);
-const START = Date.now(), VERSION = 34, DEMO = process.argv.includes('--demo'), AGAIN = process.argv.includes('--again'), PORT = Number(process.env.PORT) || 4500, PARTY_PORT = Number(process.env.PARTY_PORT) || 4600;
+const START = Date.now(), VERSION = 36, DEMO = process.argv.includes('--demo'), AGAIN = process.argv.includes('--again'), PORT = Number(process.env.PORT) || 4500, PARTY_PORT = Number(process.env.PARTY_PORT) || 4600;
 const DATA = process.env.DATA || path.join(HOME, DEMO ? 'demo' : ''), ONE = globalThis.LOOT, PARTY_PAGE = (process.env.PARTY_PAGE || (ONE && ONE.page) || '').replace(/\/$/, '');
 const NOTICE = 2;   // raise it when the words of the notice change (common/ui.js): then everybody sees it once more
 const OWN = require('./capture').quiet();   // installed with its own listening part: then it listens by itself, without a question from Windows
@@ -147,7 +147,7 @@ async function main() {
     if (!host.on) split.programs = {}; if (!got) return;
     split.programs = Object.fromEntries(got.viewers.filter(v => v.app && v.here && !v.deaf).map(v => [v.key, true])); const now = Date.now();
     for (const r of got.reports) split.report(host.room, r.key, { on: r.on, at: now - r.seen, since: now - r.since, opened: r.opened, log: r.log.map(({ age, ...x }) => ({ ...x, ts: now - age })) });
-    for (const e of got.events) { if (e.t !== 'ask') pressed({ do: e.t === 'run' ? (e.a || {}).do : e.t }, 'the party page by ' + (diary.know(e.key) || 'somebody')); if (e.t === 'done') split.saysDone(e.key); else if (e.t === 'later') split.saysLater(e.key); else if (e.t === 'run') split.runBy(e.key, e.a); else if (e.t === 'ask') split.askBy(e.key, e.on !== false); }
+    for (const e of got.events) { if (e.t !== 'ask') pressed({ do: e.t === 'run' ? (e.a || {}).do : e.t }, 'the party page by ' + (diary.know(e.key) || 'somebody')); if (e.t === 'done') split.doneSelf(e.key); else if (e.t === 'later') split.saysLater(e.key); else if (e.t === 'run') split.runBy(e.key, e.a); else if (e.t === 'ask') split.askBy(e.key, e.on !== false); }
     if (split.runner() && got.runner === false) split.act({ do: 'leadLeft' });   // they left or were sent out
     dirty = true;
   }

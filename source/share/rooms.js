@@ -106,7 +106,7 @@ function createRooms({ now = Date.now, secure = false, download = '', online = f
       const b = await body(req, p[2] === 'report' ? big : 4096); paid(req); if (rooms.get(id) !== r || me && r.viewers.get(token) !== me) return json(res, 401, { error: 'Not in.' });
       if (p[2] === 'join') {
         if (me) return json(res, 200, { in: true });
-        if (r.locked) return json(res, 403, { error: 'The host has locked this page. Ask them to unlock it for a moment.' });
+        if (r.locked) return json(res, 403, { error: 'The host has locked this page. Ask them to unlock it for a moment.', locked: true });
         r.tries = r.tries.filter(t => now() - t < TRY_TIME);
         const f = online ? person(req) : null; if (f) f.tries = f.tries.filter(t => now() - t < TRY_TIME);
         if (r.tries.length >= (online ? TRIES * 5 : TRIES) || f && f.tries.length >= TRIES) return json(res, 429, { error: 'Too many wrong codes. Try again in a few minutes.' });

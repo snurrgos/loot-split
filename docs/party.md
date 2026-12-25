@@ -6,8 +6,8 @@
 
 The picture is from an earlier version, with a made-up party.
 
-**One person hosts.** That is the one who opens the loot chest, and best your party leader. The host says which chests are loot. Everybody
-else waits with taking until the host has said yes to the chest.
+**One person hosts.** That is the one who opens the loot chest, and best your party leader. The host scans the chests and
+locks them. Everybody else waits with taking until the chests are locked.
 
 The host presses "I host" when Loot Split opens, then "Invite friends", "Make an invite link" and "Copy the invite link", and sends the link to the party.
 
