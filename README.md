@@ -8,7 +8,7 @@ It's free, and your party needs nothing but a link.
 | Windows 10 and 11 | Mac (macOS 13.5 or newer) |
 |:---:|:---:|
 | **[⬇ Download for Windows](https://github.com/snurrgos/loot-split/raw/main/LootSplit-Setup.exe)** | **[⬇ Download for Mac](https://github.com/snurrgos/loot-split/raw/main/LootSplit.pkg)** |
-| version 2.2, 25 MB | version 2.2, 82 MB |
+| version 2.3, 25 MB | version 2.3, 82 MB |
 | [How to install it](docs/windows.md) | [How to install it](docs/mac.md) |
 
 Windows or your Mac will warn you the first time, because Loot Split has no paid signature. The install pages show what to press.
@@ -16,7 +16,7 @@ Windows or your Mac will warn you the first time, because Loot Split has no paid
 > 🚧 **Under construction.** Loot Split is new and still being tested, so look at the numbers before anybody pays.
 > **Feedback is very welcome**, also when everything worked: [tell us how it went](https://github.com/snurrgos/loot-split/issues/new) (you need a free GitHub account).
 >
-> **Not tested yet:** version 2.2 in a real split. It looks and works quite differently from version 28, and so far it has only been tried
+> **Not tested yet:** version 2.3 in a real split. It looks and works quite differently from version 28, and so far it has only been tried
 > with a made-up game. Also not tested: uninstalling on a Mac, and Intel Macs.
 >
 > **Known fault:** a party leader who joined over the internet can move names and say whose turn it is, but can't switch somebody in or out yet.

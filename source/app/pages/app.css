@@ -120,3 +120,11 @@ dialog{ width:min(540px,92vw); max-height:88vh; margin:auto; padding:28px; overf
 .leads2{ display:flex; align-items:center; gap:8px; } .leads2 svg{ width:20px; height:20px; color:var(--gold); } .howto.lone{ padding:8px 16px 0; } @media (max-width:760px){ .topbar:has([data-k=tomain]) .brand{ font-size:0; } }
 .leadbox > .btn{ justify-self:start; }
 #menu:focus{ outline:none; } #box > button + button,#menu .stack > button + button{ margin-left:10px; }
+/* the button beside the switch: a small picture with its word under it, like the switch itself */
+.app button.zap,#stage button.zap,#menu button.zap{ flex:none; display:grid; justify-items:center; align-content:center; gap:4px; width:62px; min-height:48px; padding:3px 0 2px; border:1px solid transparent; border-radius:4px; background:none; box-shadow:none; color:var(--dim); font-size:14px; font-weight:600; line-height:1; text-decoration:none; } .app button.zap svg,#menu button.zap svg{ width:20px; height:20px; } .app button.zap:hover,#menu button.zap:hover{ border-color:var(--gold); color:#fff; background:#0006; }
+.two .prow button.zap{ width:52px; } @media (max-width:700px){ .app button.zap,#stage button.zap,#menu button.zap{ width:54px; font-size:13px; } }
+#say:not(:empty){ display:flex; align-items:center; gap:16px; } #say p{ margin:0; } .sws{ display:flex; align-items:center; gap:6px; } .app span.zap{ flex:none; width:62px; } .two span.zap{ width:52px; } .zap span{ white-space:nowrap; }
+@media (max-width:700px){ .app span.zap{ display:none; } .note.last_{ flex-wrap:wrap; } .note.last_ > :first-child{ flex:1 1 100%; } } @media (max-height:700px) and (min-width:880px){ .notes{ max-height:60%; } }
+/* a big party in a smaller window: one name under the other, so the names can be read */
+@media (min-width:701px) and (max-width:1240px){ .stage .two > .rows{ grid-template-columns:1fr; } }
+#stage .two button.zap,.app .two span.zap{ width:56px; }

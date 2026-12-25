@@ -91,7 +91,15 @@ class Split {
   }
   /* the party the stream's bridge knows, for a program that was opened after everybody had joined. What the game says here goes first */
   /* our own character, from the game: name, and the id the game knows it by */
-  self(id, name) { this.list.me(id, name); }
+  self(id, name) {
+    const was = this.list.my; this.list.me(id, name); if (!was || this.list.my === was) return;
+    this.swapped = true; this.partyNow = []; this.partyOf = []; this.gone.clear(); this.gameLead = ''; this.ended = false; this.changed();
+  }
+  /* once the split goes over to the other character: names that only came with the old one's party leave the list. They can be pressed under "Add somebody" */
+  swap() {
+    if (!this.swapped) return; this.swapped = false; const me = L.key(this.me), here = this.partyNow.map(L.key), old = Object.entries(this.run.members).filter(([k, x]) => k !== me && x.synced && !here.includes(k)), inn = old.filter(([, x]) => x.status === 'in');
+    if (inn.length) this.lastParty = inn.map(([, x]) => x.name); old.forEach(([k]) => { delete this.run.members[k]; this.out.delete(k); }); this.leadGone();
+  }
   told(list, whole) {
     const l = (Array.isArray(list) ? list : []).filter(isName).slice(0, 20), all = whole && l.length ? l.map(L.key) : null; if (String(all) !== String(this.toldAll)) { this.toldAll = all; this.changed(); }
     if (this.heardParty() || !l.length || this.run.guest || this.step !== 'party' || l.every(n => this.toldBy.has(L.key(n)))) return; l.forEach(n => { this.toldBy.add(L.key(n)); this.gone.delete(L.key(n)); }); this.partyAt = this.now(); this.live = true; this.setParty(l, false);
@@ -453,7 +461,7 @@ class Split {
   heardMe(name, busy) {
     const n = String(name || '').trim(); if (!isName(n)) return false; const same = L.key(n) === L.key(this.me), open = this.step === 'party' || this.step === 'scan'; if (n === this.me || same && !open) { this.gameMe = ''; return false; }   // only other capitals: the same person
     if (this.me && !same && (busy || this.step !== 'party') || !open) { const was = this.gameMe; this.gameMe = n; return was !== n; }
-    this.gameMe = ''; this.act({ do: 'me', name: n }); return true;
+    this.gameMe = ''; this.act({ do: 'me', name: n }); if (this.step === 'party') this.swap(); return true;
   }
   remember(back) { const scan = this.step === 'scan' && Object.keys(this.chests).length; if (scan ? !back || !this.before || this.before.step === 'scan' : Object.keys(this.left).length) this.put_away(), this.before = JSON.parse(JSON.stringify({ ...this.save(), before: null, shelf: undefined, open: this.calm && this.unsettled() })), this.shelf = this.shelf.filter(b => b.id !== this.id); }
   /* over, but not everybody has said or paid: that one can be gone on with too */
@@ -468,7 +476,7 @@ class Split {
   stopped(id) { return !!id && (!!this.before && this.before.id === id || this.shelf.some(b => b.id === id)); }
   press(a) {
     if (a.do === 'undo') return this.undo(); const id = this.id, l = this.undos || (this.undos = []), prices = { gamePrice: { ...this.gamePrice }, fixed: { ...this.fixed } }, names = this.decisions().takes, page = this.step, { rest, noTurns } = this.run, m = (this.run.members[a.key] || {}).name || '', x = (this.run.takes || {})[a.take], going = this.step === 'take' || this.step === 'done' || this.step === 'party' && /^(add|remove|share|order|move|last|turns)$/.test(a.do), c = this.chests[a.chest], was = this.left[a.chest];
-    const say = { turn: 'the turn', ready: 'the turn', last: 'who goes last', give: 'moved to ' + m, leave: x && x.name, left: m, turns: 'how you take', took: x && x.name, tookAll: 'the names', was: 'the names', remove: m, add: String(a.name || ''), share: m, paid: 'a payment', finish: 'finished taking', back: '“We take more”', rest: 'the rest', lost: 'left out', order: 'the order', move: 'the order', cut: 'the percentage' }[a.do], u = going && say ? { label: say, kind: a.do, ...this.decisions() } : null;
+    const say = { turn: 'the turn', ready: 'the turn', last: 'who goes last', give: 'moved to ' + m, leave: x && x.name, left: m, turns: 'how you take', took: x && x.name, tookAll: 'the names', was: 'the names', remove: m || String(a.name || ''), add: String(a.name || ''), share: m, paid: 'a payment', finish: 'finished taking', back: '“We take more”', rest: 'the rest', lost: 'left out', order: 'the order', move: 'the order', cut: 'the percentage' }[a.do], u = going && say ? { label: say, kind: a.do, ...this.decisions() } : null;
     const nos = a.do === 'count' && !a.on && a.chest === '*' && this.calm ? this.view().chests.filter(x => x.asks).map(x => x.key) : null; if (nos) { nos.forEach(k => this.act({ do: 'count', chest: k, on: false })); if (nos.length) l.push({ id, label: 'the chests', act: { do: 'askAgain', chests: nos } }); return; }
     this.act(a);
     if (u) { const { label, kind, ...before } = u, bare = d => JSON.stringify({ ...d, run: { ...d.run, turn: d.run.turn && { ...d.run.turn, at: 0 } } }); if (bare(before) !== bare(this.decisions())) l.push(u); }   // a press that changed nothing is nothing to undo
@@ -492,8 +500,11 @@ class Split {
     const m = this.run.members[a.key], open = this.step === 'party' || this.step === 'scan', take = this.step === 'take';
     switch (a.do) {
       case 'me': { const n = String(a.name || '').trim(); if (!isName(n)) throw new Error('That does not look like a character name.'); if (!open) throw new Error('Finish this split first.'); delete this.run.members[L.key(this.me)]; this.me = n; this.partyNow = this.partyNow.filter(x => L.key(x) !== L.key(n)); this.member(n, this.run.guest ? 'out' : 'in'); break; }
+      /* my character off this computer. The next name the game says fills it in again, or one that is typed */
+      case 'noMe': { if (this.step !== 'party') throw new Error('Finish this split first.'); delete this.run.members[L.key(this.me)]; this.me = this.gameMe = ''; break; }
       case 'add': { const n = String(a.name || '').trim(); if (!isName(n)) throw new Error('That does not look like a character name.'); this.gone.delete(L.key(n)); this.member(n, 'in'); { const x = this.run.members[L.key(n)]; if (x) { x.share = true; delete x.left; } delete this.never[L.key(n)]; } Object.values(this.run.takes || {}).forEach(t => { if (t.was === L.key(n)) { if (t.by === (t.went || '')) t.by = this.run.members[t.was].name; delete t.was; delete t.went; delete t.lost; } }); break; }   // back after being removed: what they took is theirs again
-      case 'remove': if (m) { const me = L.key(this.me), all = this.run.takes || {}, theirs = Object.keys(all).filter(k => L.key(all[k].by) === a.key), to = this.run.members[a.to]; if (a.key === me) throw new Error('You are the host. Turn off your share instead.');
+      case 'remove': if (!m && isName(a.name) && L.key(a.name) !== L.key(this.me)) { this.member(a.name, 'out'); this.run.members[L.key(a.name)].status = 'out'; this.out.add(L.key(a.name)); break; }   /* a name that was only offered */
+        if (m) { const me = L.key(this.me), all = this.run.takes || {}, theirs = Object.keys(all).filter(k => L.key(all[k].by) === a.key), to = this.run.members[a.to]; if (a.key === me) throw new Error('You are the host. Turn off your share instead.');
         /* what they took: put back (it waits without a name until the chest shows it again), or somebody else has it now */
         if (theirs.length && a.to !== '-' && a.to !== 'lost' && !(to && to.status === 'in' && a.to !== a.key) && !a.sure) throw new Error(m.name + ' has already taken something. Say what happens to it first.');
         if (theirs.length && a.to) theirs.forEach(k => { all[k].was = a.key; all[k].went = all[k].by = to ? to.name : ''; all[k].hand = true; if (a.to === 'lost') all[k].lost = true; });
@@ -679,13 +690,13 @@ case 'control': this.askLead(L.key(this.me), a.key || L.key(this.me)); break;
     };
   }
   /* saved after every change, so a restart in the middle of a split loses nothing it had seen */
-  save() { const { id, step, me, chests, run, base, left, readAt, hist, partyNow, gamePrice, fixed, lockedAt, reports, gap, never, lastParty, before, more, here, gameLead, partyOf, outFor, partyAt, asking, late, shelf, since, closing } = this; return { v: 1, since, closing: !!closing, undos: (this.undos || []).slice(-10), asking, late, shelf, gone: [...this.gone], ended: this.ended, gameLead, partyOf, outFor, partyAt, out: [...this.out], list: this.list.keep(), at: this.now(), id, step, me, chests, run, base, left, readAt, hist, partyNow, gamePrice, fixed, lockedAt, reports, gap, never, lastParty, before, more, here, paidFor: this.paidFor, applied: [...this.applied] }; }
+  save() { const { id, step, me, chests, run, base, left, readAt, hist, partyNow, gamePrice, fixed, lockedAt, reports, gap, never, lastParty, before, more, here, gameLead, partyOf, outFor, partyAt, asking, late, shelf, since, closing } = this; return { v: 1, swapped: !!this.swapped, since, closing: !!closing, undos: (this.undos || []).slice(-10), asking, late, shelf, gone: [...this.gone], ended: this.ended, gameLead, partyOf, outFor, partyAt, out: [...this.out], list: this.list.keep(), at: this.now(), id, step, me, chests, run, base, left, readAt, hist, partyNow, gamePrice, fixed, lockedAt, reports, gap, never, lastParty, before, more, here, paidFor: this.paidFor, applied: [...this.applied] }; }
   load(s) {
     if (!s || s.v !== 1) return; const old = this.now() - s.at > 12 * 3600e3;
     this.me = s.me || ''; this.list.back(s.list);   // up to version 25 a number was kept here that could be the loot message's (301): left behind
     this.never = s.never || this.never; this.lastParty = s.lastParty || this.lastParty; if (old) { this.fresh(); this.shelf = s.shelf || []; if (s.step === 'party' && s.before) this.before = s.before; if (s.step === 'take' || s.step === 'done') this.before = { ...s, before: null, shelf: undefined, at: this.now() - 4 * 3600e3 }; return; }
     for (const k of ['id', 'step', 'asking', 'chests', 'run', 'base', 'left', 'readAt', 'hist', 'partyNow', 'partyOf', 'outFor', 'partyAt', 'gameLead', 'gamePrice', 'fixed', 'lockedAt', 'reports', 'gap', 'before', 'more', 'here', 'late', 'shelf', 'paidFor', 'since']) if (s[k] !== undefined) this[k] = s[k];
-    this.closing = s.closing ? this.now() : 0; this.undos = s.undos || []; this.gone = new Set(s.gone || []); this.ended = !!s.ended; this.applied = new Set(s.applied || []); this.out = new Set(Object.keys(this.run.members).filter(k => this.run.members[k].status === 'out' && k !== L.key(this.me)).concat(s.out || [])); this.forgetParty();
+    this.closing = s.closing ? this.now() : 0; this.undos = s.undos || []; this.swapped = !!s.swapped; this.gone = new Set(s.gone || []); this.ended = !!s.ended; this.applied = new Set(s.applied || []); this.out = new Set(Object.keys(this.run.members).filter(k => this.run.members[k].status === 'out' && k !== L.key(this.me)).concat(s.out || [])); this.forgetParty();
     Object.keys(this.chests).forEach(k => { this.reader.kept.add(k); if (this.chests[k].name) this.reader.names.set(k, this.chests[k].name); });
     this.missed();
   }
