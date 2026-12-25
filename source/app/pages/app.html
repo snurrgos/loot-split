@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Loot Split</title><link rel="icon" href="/common/logo.svg">
 <link rel="stylesheet" href="/common/base.css"><link rel="stylesheet" href="/pages/app.css"></head><body>
-<main>
-<header class="top"><img src="/common/logo.svg" alt=""><h1 class="grow">Loot Split</h1><div id="status" class="row"></div></header>
-<section id="notice" class="panel hero stack" role="dialog" aria-label="Before you start" hidden></section>
-<div id="error" class="note bad" role="alert" hidden></div>
-<ol id="steps" class="steps" aria-label="Steps"></ol>
-<div id="stop"></div>
-<div id="news"></div>
-<div class="cols"><div id="work" class="stack"></div><aside class="side stack"><section id="leads" class="panel stack"></section><section id="party" class="panel stack"></section><section id="talk" class="panel stack"></section></aside></div>
-<div id="foot"></div>
-</main>
-<div id="shade" hidden></div><div id="menu" class="stack" role="dialog" aria-label="Menu" hidden></div>
+<div id="app" class="app" data-view="">
+<header class="topbar"><div id="mark" class="brand"></div><nav id="bar" class="bar"></nav></header>
+<section class="now"><div id="head" class="head" aria-live="polite"></div><div id="mid" class="mid"></div><div id="foot" class="foot"></div></section>
+<main class="folk"><div id="over" class="over"></div><div id="notes" class="notes"></div><div id="stage" class="stage"></div><div id="under"></div></main>
+<div id="end" class="end"></div>
+<div id="floor" class="floor"></div>
+<div class="dock"><nav id="dock" aria-label="More about this split"></nav><div id="legal" class="legal"></div></div>
+</div>
+<div id="error" role="alert" hidden></div>
+<div id="say" role="status"></div><dialog id="box"></dialog>
+<div id="shade" hidden></div><div id="menu" role="dialog" aria-label="More" hidden></div>
 <script src="/common/ui.js"></script><script src="/common/tips.js"></script><script src="/pages/app.js"></script></body></html>

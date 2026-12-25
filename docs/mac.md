@@ -2,9 +2,10 @@
 
 # Loot Split on a Mac
 
-**[⬇ Download LootSplit.pkg](https://github.com/snurrgos/loot-split/raw/main/LootSplit.pkg)** (82 MB, version 28)
+**[⬇ Download LootSplit.pkg](https://github.com/snurrgos/loot-split/raw/main/LootSplit.pkg)** (82 MB, version 2.2)
 
-For macOS 13.5 or newer. It has been used on a Mac with an Apple chip. It is built for Intel Macs too, but nobody has tried it on one yet:
+For macOS 13.5 or newer. Version 28 has been used with the real game on a Mac with an Apple chip. Version 2.2 has only been tried with a made-up game so far.
+It is built for Intel Macs too, but nobody has tried it on one yet:
 [tell us](https://github.com/snurrgos/loot-split/issues/new) how it goes.
 
 1. Download it and open `LootSplit.pkg`. Your Mac stops it the first time, see below.

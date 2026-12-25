@@ -20,6 +20,7 @@ int main(int argc, char **argv) {
   const char *me = "10.0.0.2"; const int ats[] = { 14, 4, 0 };
   struct { const char *what, *from, *to; uint16_t sp, dp; uint8_t proto; uint16_t piece; bool want; } T[] = {
     { "Europe in", "193.169.238.9", me, 5056, 50000, 17, 0, true }, { "Europe out", me, "193.169.238.9", 50000, 5056, 17, 0, true },
+    { "Americas, second range", "85.234.70.7", me, 5055, 50000, 17, 0, true },
     { "Americas in", "5.188.125.1", me, 5055, 50000, 17, 0, true }, { "Americas out", me, "5.188.125.255", 50000, 5058, 17, 0, true },
     { "Asia in", "5.45.187.30", me, 5058, 50000, 17, 0, true }, { "Asia out", me, "5.45.187.30", 50000, 5055, 17, 0, true },
     { "both ports, out", me, "5.45.187.30", 5055, 5056, 17, 0, true }, { "first piece of a cut one", "193.169.238.9", me, 5056, 50000, 17, 0x2000, true },

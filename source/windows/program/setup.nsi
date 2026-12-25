@@ -94,7 +94,7 @@ Function Service
   ; Windows' firewall: Albion's own servers may answer this one part. No other address, no other program
   nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${RULE}"'
   Pop $0
-  nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="${RULE}" dir=in action=allow program="$INSTDIR\LootSplitListener.exe" protocol=UDP remoteip=5.188.125.0/24,5.45.187.0/24,193.169.238.0/24 remoteport=5055,5056,5058'
+  nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="${RULE}" dir=in action=allow program="$INSTDIR\LootSplitListener.exe" protocol=UDP remoteip=5.188.125.0/24,85.234.70.0/24,5.45.187.0/24,193.169.238.0/24 remoteport=5055,5056,5058'
   Pop $0
 FunctionEnd
 
@@ -107,7 +107,7 @@ Section
   CreateShortCut "$SMPROGRAMS\Loot Split.lnk" "$INSTDIR\LootSplit.exe"
   CreateShortCut "$DESKTOP\Loot Split.lnk" "$INSTDIR\LootSplit.exe"
   WriteRegStr HKLM "${ENTRY}" "DisplayName" "Loot Split"
-  WriteRegStr HKLM "${ENTRY}" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKLM "${ENTRY}" "DisplayVersion" "${SHOWN}"
   WriteRegStr HKLM "${ENTRY}" "Publisher" "Snurrgos"
   WriteRegStr HKLM "${ENTRY}" "DisplayIcon" "$INSTDIR\LootSplit.exe"
   WriteRegStr HKLM "${ENTRY}" "InstallLocation" "$INSTDIR"

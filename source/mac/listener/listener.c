@@ -39,7 +39,7 @@
 #define NOBODY ((uid_t)-2)
 
 /* the same three ranges and ports as lib/region.js and windows/program/Shared/GamePacket.cs: Americas, Asia, Europe */
-static const uint32_t SERVERS[] = { 0x05bc7d00, 0x052dbb00, 0xc1a9ee00 };   /* 5.188.125.0/24, 5.45.187.0/24, 193.169.238.0/24 */
+static const uint32_t SERVERS[] = { 0x05bc7d00, 0x55ea4600, 0x052dbb00, 0xc1a9ee00 };   /* 5.188.125.0/24, 85.234.70.0/24, 5.45.187.0/24, 193.169.238.0/24 */
 static const uint16_t PORTS[] = { 5055, 5056, 5058 };
 #define COUNT(a) (sizeof(a) / sizeof *(a))
 enum { MANY = COUNT(SERVERS), ROOM = 64 };
@@ -74,7 +74,7 @@ static u_int filter(struct bpf_insn *f, int at) {
     DO(BPF_LD | BPF_H | BPF_IND, at + way * 2);
     IF(BPF_JEQ, PORTS[0], 2, 0); IF(BPF_JEQ, PORTS[1], 1, 0); IF(BPF_JEQ, PORTS[2], 0, way ? NO : 5);
     DO(BPF_LD | BPF_W | BPF_ABS, at + 12 + way * 4); DO(BPF_ALU | BPF_AND | BPF_K, 0xffffff00);
-    IF(BPF_JEQ, SERVERS[0], YES, 0); IF(BPF_JEQ, SERVERS[1], YES, 0); IF(BPF_JEQ, SERVERS[2], YES, way ? NO : 0);
+    IF(BPF_JEQ, SERVERS[0], YES, 0); IF(BPF_JEQ, SERVERS[1], YES, 0); IF(BPF_JEQ, SERVERS[2], YES, 0); IF(BPF_JEQ, SERVERS[3], YES, way ? NO : 0);
   }
   DO(BPF_RET | BPF_K, 65535); DO(BPF_RET | BPF_K, 0);
 #undef DO

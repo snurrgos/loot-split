@@ -59,7 +59,7 @@ namespace LootSplit
         static void Outside(string address)
         {
             if (!Uri.TryCreate(address, UriKind.Absolute, out var u) || u.Scheme != Uri.UriSchemeHttps && !Own(address)) return;
-            try { using (Process.Start(new ProcessStartInfo(u.AbsoluteUri) { UseShellExecute = true })) { } } catch (System.ComponentModel.Win32Exception) { }
+            try { using (Process.Start(new ProcessStartInfo(u.AbsoluteUri) { UseShellExecute = true })) { } } catch (System.ComponentModel.Win32Exception) { MessageBox.Show("Your browser could not be opened. Type this address in it yourself:\n\n" + u.AbsoluteUri, "Loot Split", MessageBoxButtons.OK, MessageBoxIcon.Information); }
         }
 
         async Task Open()

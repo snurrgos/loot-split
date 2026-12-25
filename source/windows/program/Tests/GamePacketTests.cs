@@ -15,6 +15,7 @@ public class GamePacketTests
     [InlineData("193.169.238.9", "10.0.0.2", 5056, 50000, GamePacket.Way.In)]
     [InlineData("10.0.0.2", "5.45.187.3", 50000, 5055, GamePacket.Way.Out)]
     [InlineData("10.0.0.2", "5.188.125.3", 50000, 5058, GamePacket.Way.Out)]
+    [InlineData("10.0.0.2", "85.234.70.3", 50000, 5058, GamePacket.Way.Out)]
     [InlineData("1.2.3.4", "10.0.0.2", 5056, 50000, GamePacket.Way.None)]        // the game's port, a stranger's address
     [InlineData("193.169.238.9", "10.0.0.2", 443, 50000, GamePacket.Way.None)]
     [InlineData("193.169.238.9", "10.0.0.2", 443, 5056, GamePacket.Way.None)]    // address and port do not belong together

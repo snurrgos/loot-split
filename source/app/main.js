@@ -13,7 +13,9 @@ const { json, file, body, live } = require('../lib/http'), { HostLink, MemberLin
 
 /* the one-file program keeps its data beside itself; not in AppData, see windows/install.ps1 */
 const HOME = globalThis.LOOT ? path.join(require('os').homedir(), 'LootSplit') : path.join(__dirname, '..', 'data');
-const START = Date.now(), VERSION = 28, DEMO = process.argv.includes('--demo'), AGAIN = process.argv.includes('--again'), PORT = Number(process.env.PORT) || 4500, PARTY_PORT = Number(process.env.PARTY_PORT) || 4600;
+/* The number an update compares goes up by one each time. People see it as 2.0, 2.1 and so on (25 December 2026) */
+const nice = v => v >= 31 ? '2.' + (v - 31) : String(v);
+const START = Date.now(), VERSION = 33, DEMO = process.argv.includes('--demo'), AGAIN = process.argv.includes('--again'), PORT = Number(process.env.PORT) || 4500, PARTY_PORT = Number(process.env.PARTY_PORT) || 4600;
 const DATA = process.env.DATA || path.join(HOME, DEMO ? 'demo' : ''), ONE = globalThis.LOOT, PARTY_PAGE = (process.env.PARTY_PAGE || (ONE && ONE.page) || '').replace(/\/$/, '');
 const NOTICE = 2;   // raise it when the words of the notice change (common/ui.js): then everybody sees it once more
 const OWN = require('./capture').quiet();   // installed with its own listening part: then it listens by itself, without a question from Windows
@@ -27,7 +29,7 @@ async function main() {
   if (LOGS) {   // what goes wrong is kept in a file. It goes on after a restart, so it also shows how the one before ended
     const f = path.join(DATA, 'log.txt'), say = (...a) => { try { fs.appendFileSync(f, new Date().toISOString() + ' ' + diary.clean(a.join(' ')) + '\n'); } catch (e) {} };
     try { if (fs.existsSync(f) && fs.statSync(f).size > 5e5) fs.renameSync(f, path.join(DATA, 'log-before.txt')); } catch (e) {} console.log = console.warn = console.error = say;
-    say('Version ' + VERSION + ' starts' + (AGAIN ? ' again' : ''));
+    say('Version ' + nice(VERSION) + ' starts' + (AGAIN ? ' again' : ''));
   }
   /* what the program says goes into the log and into the report; neither has anybody's name in it, see lib/diary.js */
   for (const k of ['log', 'warn', 'error']) { const out = console[k].bind(console); console[k] = (...a) => { diary.add(a.join(' ')); out(...a); }; } diary.say = t => console.log(t);
@@ -77,14 +79,14 @@ async function main() {
   const quiet = () => (split.step === 'party' || split.step === 'done') && !member.on;
   async function news(asked) {
     if (!script || up.busy || (!asked && set.news === false)) return; up.problem = '';
-    try { const n = await update.look(); up.news = n.version > VERSION && (process.platform !== 'darwin' || !process.env.LOOT_SPLIT_SHELL || n.mac) ? { ...n, byHand: n.byHand || !!process.env.LOOT_SPLIT_SHELL } : null;   /* LootSplit.exe lies in Program Files: a new version comes with its installer */ up.knows = true; if (up.news) console.log('Version ' + n.version + ' is out'); } catch (e) { up.news = null; up.knows = false;   /* it could not look, so it never says "this is the newest one" */ if (asked) up.problem = e.status === 404 ? 'There is no news about new versions yet.' : e.status || e.name === 'TypeError' || e.name === 'TimeoutError' ? 'It could not look for a new version. Is the internet there? Try again later.' : e.message; }
+    try { const n = await update.look(); up.news = n.version > VERSION && (process.platform !== 'darwin' || !process.env.LOOT_SPLIT_SHELL || n.mac) ? { ...n, byHand: n.byHand || !!process.env.LOOT_SPLIT_SHELL } : null;   /* LootSplit.exe lies in Program Files: a new version comes with its installer */ up.knows = true; if (up.news) console.log('Version ' + nice(n.version) + ' is out'); } catch (e) { up.news = null; up.knows = false;   /* it could not look, so it never says "this is the newest one" */ if (asked) up.problem = e.status === 404 ? 'There is no news about new versions yet.' : e.status || e.name === 'TypeError' || e.name === 'TimeoutError' ? 'It could not look for a new version. Is the internet there? Try again later.' : e.message; }
     dirty = true;
   }
   setTimeout(news, 15e3).unref(); setInterval(news, 6 * 3600e3).unref();
   async function renew(by) {
     const n = up.news; if (!n || n.byHand || up.busy || going) return; if (!quiet()) throw new Error('First finish the split. The update waits for you.');
-    up.busy = 'Getting version ' + n.version + '…'; up.problem = ''; dirty = true; console.log('Update to version ' + n.version + ' pressed in ' + by);
-    try { const b = await update.take(n); if (!quiet()) throw new Error('A split has started, so the update waits.'); up.busy = 'Checking it…'; dirty = true; await update.place(script, b, n.version); up.busy = 'Starting version ' + n.version + '…'; dirty = true; tell(); restart(by, n.version); }
+    up.busy = 'Getting version ' + nice(n.version) + '…'; up.problem = ''; dirty = true; console.log('Update to version ' + n.version + ' pressed in ' + by);
+    try { const b = await update.take(n); if (!quiet()) throw new Error('A split has started, so the update waits.'); up.busy = 'Checking it…'; dirty = true; await update.place(script, b, n.version); up.busy = 'Starting version ' + nice(n.version) + '…'; dirty = true; tell(); restart(by, n.version); }
     catch (e) { up.busy = ''; up.problem = e.code ? 'The new version could not be saved on this PC. You keep this one.' : e.name === 'TypeError' || e.name === 'TimeoutError' ? 'The new version could not be fetched. Is the internet there? You keep this one.' : e.message; console.warn('Update: ' + e.message); dirty = true; }
   }
   /* how each person is linked: their own program, the party page, or not at all, which is no fault: the host counts for them */
@@ -122,16 +124,16 @@ async function main() {
   function view() {
     return {
       links: links(), pricesAt: split.unpriced().length ? gate.until() : 0,
-      choose: asks(), version: VERSION, start: START, demo: DEMO, notice: !DEMO && set.notice !== NOTICE, copy: process.env.LOOT_SPLIT_TRY === '1', region: set.region, picked: !!set.picked, tips: set.tips !== false, sound: set.sound, regions: Object.fromEntries(Object.entries(REGIONS).map(([k, r]) => [k, r.name])), past: past.filter(e => e.id !== split.id || split.step === 'party').slice(0, 20), stream: air(), overlay: { on: shown(), url: `http://127.0.0.1:${PORT}/overlay` },
+      choose: asks(), version: VERSION, shown: nice(VERSION), start: START, demo: DEMO, notice: !DEMO && set.notice !== NOTICE, copy: process.env.LOOT_SPLIT_TRY === '1', region: set.region, picked: !!set.picked, tips: set.tips !== false, sound: set.sound, regions: Object.fromEntries(Object.entries(REGIONS).map(([k, r]) => [k, r.name])), past: past.filter(e => e.id !== split.id || split.step === 'party').slice(0, 20), stream: air(), overlay: { on: shown(), url: `http://127.0.0.1:${PORT}/overlay` },
       game: { ok: Date.now() - game.heard < 60e3, problem: game.problem, need: !!game.need, quiet: OWN }, split: split.view(),
-      news: { can: !!script, on: set.news !== false, version: up.news ? up.news.version : 0, notes: up.news ? up.news.notes : [], byHand: !!(up.news && up.news.byHand), bad: !!up.news && set.bad === up.news.version, may: quiet(), busy: up.busy, problem: up.problem, looked: up.knows, done: up.done, undone: up.undone },
+      news: { can: !!script, on: set.news !== false, version: up.news ? up.news.version : 0, shown: up.news ? nice(up.news.version) : '', notes: up.news ? up.news.notes : [], byHand: !!(up.news && up.news.byHand), bad: !!up.news && set.bad === up.news.version, may: quiet(), busy: up.busy, problem: up.problem, looked: up.knows, done: up.done, undone: up.undone, undoneShown: up.undone ? nice(up.undone) : '' },
       chat: chatNow(), party: { on: host.on, url: host.url(), invite: host.invite(), code: host.code, locked: host.locked, problem: host.problem, viewers: host.viewers, online: !!PARTY_PAGE, oldPage },
       member: { on: member.on, problem: member.problem, link: member.link, state: member.state && { you: member.state.you, runs: !!member.state.runs, away: !!member.state.away, locked: member.state.locked, split: member.state.split } }
     };
   }
   /* the lines of the start before this one too: what went wrong is often the reason for the new start */
-  const earlier = () => { if (!LOGS) return []; try { const l = fs.readFileSync(path.join(DATA, 'log.txt'), 'utf8').slice(-40e3).split('\n').slice(1).filter(Boolean), i = l.map(x => / Version \d+ starts/.test(x)).lastIndexOf(true); return l.slice(0, i < 0 ? 0 : i).slice(-60).map(x => { const d = new Date(x.slice(0, 24)); return isNaN(d) ? x : d.toLocaleString('sv-SE').slice(5) + x.slice(24); }); } catch (e) { return []; } };
-  const report = () => { const s = split.view(), l = Object.values(links()); return diary.report(['Version ' + VERSION + (DEMO ? ', demo' : ''), 'System: ' + process.platform + ' ' + require('os').release() + ', Node ' + process.versions.node, 'Albion server: ' + (set.region || 'not known yet'), 'Hears the game: ' + (Date.now() - game.heard < 60e3 ? 'yes' : 'no') + (game.need ? ', not allowed yet' : '') + (game.problem ? ', ' + game.problem : ''), 'Step: ' + (member.on ? 'in the split of somebody else' : s.step) + ', people ' + s.people.length + ', chests ' + s.chests.length + ', things without a name ' + s.loose.length, 'Party page: ' + (host.on ? 'open, ' + (l.length ? l.join(', ') : 'nobody in it') : 'closed') + (host.problem ? ', ' + host.problem : ''), 'Streaming: ' + (streams() ? 'on' : 'off') + (staged() ? ', control page connected' : '')], earlier()); };
+  const earlier = () => { if (!LOGS) return []; try { const l = fs.readFileSync(path.join(DATA, 'log.txt'), 'utf8').slice(-40e3).split('\n').slice(1).filter(Boolean), i = l.map(x => / Version [\d.]+ starts/.test(x)).lastIndexOf(true); return l.slice(0, i < 0 ? 0 : i).slice(-60).map(x => { const d = new Date(x.slice(0, 24)); return isNaN(d) ? x : d.toLocaleString('sv-SE').slice(5) + x.slice(24); }); } catch (e) { return []; } };
+  const report = () => { const s = split.view(), l = Object.values(links()); return diary.report(['Version ' + nice(VERSION) + (DEMO ? ', demo' : ''), 'System: ' + process.platform + ' ' + require('os').release() + ', Node ' + process.versions.node, 'Albion server: ' + (set.region || 'not known yet'), 'Hears the game: ' + (Date.now() - game.heard < 60e3 ? 'yes' : 'no') + (game.need ? ', not allowed yet' : '') + (game.problem ? ', ' + game.problem : ''), 'Step: ' + (member.on ? 'in the split of somebody else' : s.step) + ', people ' + s.people.length + ', chests ' + s.chests.length + ', things without a name ' + s.loose.length, 'Party page: ' + (host.on ? 'open, ' + (l.length ? l.join(', ') : 'nobody in it') : 'closed') + (host.problem ? ', ' + host.problem : ''), 'Streaming: ' + (streams() ? 'on' : 'off') + (staged() ? ', control page connected' : '')], earlier()); };
   let last = '', lastOver = '', heard = null;
   function tell() {
     const h = Date.now() - game.heard < 60e3; if (h !== heard) { if (h || heard !== null) console.log(h ? 'Hears the game' : 'Does not hear the game any more'); heard = h; }
@@ -149,7 +151,7 @@ async function main() {
     if (split.runner() && got.runner === false) split.act({ do: 'leadLeft' });   // they left or were sent out
     dirty = true;
   }
-  setInterval(() => { split.tick(); if (dirty) { dirty = false; tell(); } }, 300);
+  setInterval(() => { split.calm = !member.on; split.tick(); if (dirty) { dirty = false; tell(); } }, 300);
   /* a free server counts every call: online it asks each second only while people take, and less often when nothing is going on */
   /* a new party never gets the page of the one before: the old link would show them the new split. pageFor: who it was opened for */
   let partyNo = split.partyNo, pageFor = []; const pageParty = () => {
@@ -157,8 +159,8 @@ async function main() {
     if (partyNo === split.partyNo) return; partyNo = split.partyNo; if (split.partyOf.length && (!pageFor.length || split.meets(split.partyOf, pageFor))) return;
     console.log('Party page: closed, because this is another party'); oldPage = true; pageFor = []; host.close().catch(e => console.warn('Party page:', e.message)).finally(() => { dirty = true; });
   };
-  let beats = 0; const due = (link, step) => !/^https:/.test(link) || beats % ({ take: 1, scan: 2 }[step] || 4) === 0;
-  setInterval(() => { beats++; pageParty(); if (split.gameMe && split.step === 'party' && !host.on && !member.on && split.heardMe(split.gameMe)) dirty = true; if (host.on && due(PARTY_PAGE, split.step)) syncHost().catch(e => console.warn('Party page:', e.message)); if (member.on && due(member.url, ((member.state || {}).split || {}).step)) member.sync(split.own, Date.now() - game.heard > 60e3).then(() => { dirty = true; }); prices(); tell(); }, 1000);
+  let beats = 0; let ran = 0; const due = (link, step, led) => !/^https:/.test(link) || Date.now() - ran < 10e3 || beats % ({ take: 1, scan: 2 }[step] || (led ? 2 : 4)) === 0;   // led: somebody on the party page has the leader's buttons, and what they press should not take long
+  setInterval(() => { beats++; pageParty(); if (split.gameMe && split.step === 'party' && !host.on && !member.on && split.heardMe(split.gameMe)) dirty = true; if (host.on && due(PARTY_PAGE, split.step, split.runner())) syncHost().catch(e => console.warn('Party page:', e.message)); if (member.on && due(member.url, ((member.state || {}).split || {}).step)) member.sync(split.own, Date.now() - game.heard > 60e3).then(() => { dirty = true; }); prices(); tell(); }, 1000);
   setInterval(() => { if (unsaved && !DEMO) { unsaved = false; write('split.json', split.save()); keepPast(); } }, 2000);
 
   const own = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
@@ -169,7 +171,7 @@ async function main() {
     join: async a => { if (!split.me) throw new Error('Fill in your character name first.'); if (host.on) throw new Error('Close your own party page first.'); if (split.step === 'take') throw new Error('Finish your own split first.'); await member.join(a.link, a.code, split.me); if (split.step === 'scan') split.act({ do: 'back' });   /* one person scans, and here that is the host of the other split */ await member.sync(split.own, Date.now() - game.heard > 60e3); },
     say: async a => { const m = message(a); if (!m) throw new Error('Write something first.'); if (member.on) { await member.post('say', m); await member.sync(split.own, Date.now() - game.heard > 60e3); return; } if (!host.on) throw new Error('Open the party page first.'); if (!host.talk) throw new Error('Messages are switched off.'); if (!mayTalk(talked, Date.now())) throw new Error('A little slower. Try again in a few seconds.'); host.mouth.push(m); },
     talk: a => { host.talk = a.on === true; if (!host.talk) host.chat = { on: false, list: [], rev: '' }; set.talk = host.talk; write('settings.json', set); },
-    leave: () => member.leave(), done: () => member.on && member.post('done'), later: () => member.on && member.post('later'), run: a => { if (!member.on) throw new Error('You are not in a party split.'); return member.post('run', a.a); }, askLead: a => { if (!member.on) throw new Error('You are not in a party split.'); return member.post('ask', { on: a.on !== false }); }
+    leave: () => member.leave(), done: () => member.on && member.post('done'), later: () => member.on && member.post('later'), run: a => { if (!member.on) throw new Error('You are not in a party split.'); ran = Date.now(); return member.post('run', a.a); }, askLead: a => { if (!member.on) throw new Error('You are not in a party split.'); return member.post('ask', { on: a.on !== false }); }
   };
   /* closing and restarting: only its own window, or a program that can read this file. A stray call is refused, and written down
      (2026-12-22: the tests of another program closed it in the middle of the evening) */
@@ -221,7 +223,7 @@ async function main() {
         if (!mayStop(req)) return json(res, 403, { error: 'Only its own window can do this.' });
         if (b.do === 'look') await news(true); else if (b.do === 'get') renew(who(req)).catch(e => { up.problem = e.message; dirty = true; }); else if (b.do === 'seen') { up.done = false; up.undone = 0; } else throw new Error('Unknown action.');
       }
-      else if (p === '/act') { keepPast(); const id = split.id, over = split.step === 'done'; pressed(b, who(req)); split.act(b); if (id && id !== split.id && !over && past.some(e => e.id === id)) { past = past.filter(e => e.id !== id); kept = ''; if (!DEMO) write('history.json', past); }   /* cancelled: never a finished split. Going on with it keeps it again */ if (b.do !== 'me') role = 'host'; if (split.step === 'done') keepPast(); }
+      else if (p === '/act') { keepPast(); const id = split.id, over = split.step === 'done'; pressed(b, who(req)); split.press(b); if (id && id !== split.id && !over && past.some(e => e.id === id)) { past = past.filter(e => e.id !== id); kept = ''; if (!DEMO) write('history.json', past); }   /* cancelled: never a finished split. Going on with it keeps it again */ if (b.do !== 'me') role = 'host'; if (split.step === 'done') keepPast(); }
       else if (p === '/party') { if (!Object.hasOwn(party, b.do)) throw new Error('Unknown action.'); await party[b.do](b); if (host.on) await syncHost(); }
       else if (p === '/history') { if (b.clear !== true) throw new Error('Unknown action.'); past = []; if (!DEMO) write('history.json', past); }
       else if (p === '/note') { if (!from || notes++ > 40) return json(res, 200, {}); console.warn('Its window: ' + String(b.text || '').replace(/\s+/g, ' ').slice(0, 300)); }

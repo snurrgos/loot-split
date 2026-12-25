@@ -1,8 +1,8 @@
 /* The three Albion servers. Which one somebody plays on is known from the address the game's
-   messages come from (the same ranges the Albion Online Data Project's client uses). */
+   messages come from (the same ranges the Albion Online Data Project's client uses). The Americas got a second range on 29 November 2026. */
 'use strict';
-const REGIONS = { west: { name: 'Americas', net: '5.188.125.' }, east: { name: 'Asia', net: '5.45.187.' }, europe: { name: 'Europe', net: '193.169.238.' } };
-const regionOf = ip => Object.keys(REGIONS).find(k => String(ip).startsWith(REGIONS[k].net)) || '';
+const REGIONS = { west: { name: 'Americas', net: '5.188.125.', also: '85.234.70.' }, east: { name: 'Asia', net: '5.45.187.' }, europe: { name: 'Europe', net: '193.169.238.' } };
+const regionOf = ip => Object.keys(REGIONS).find(k => [REGIONS[k].net, REGIONS[k].also].some(n => n && String(ip).startsWith(n))) || '';
 
 /* WHICH SERVER IS PLAYED ON. Until 2026-12-22 every single packet decided it, so whenever the PC also
    talked to another server it jumped there and back. Now another server has to be

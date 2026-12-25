@@ -4,7 +4,7 @@ namespace LootSplit
     public static class GamePacket
     {
         /// <summary>The same three ranges as lib/region.js: Americas, Asia, Europe.</summary>
-        public const string Ranges = "5.188.125.0/24,5.45.187.0/24,193.169.238.0/24";
+        public const string Ranges = "5.188.125.0/24,85.234.70.0/24,5.45.187.0/24,193.169.238.0/24";
         public const string Ports = "5055,5056,5058";
 
         public enum Way { None, In, Out }
@@ -25,6 +25,7 @@ namespace LootSplit
 
         static bool IsServer(byte[] b, int i) =>
             b[i] == 5 && b[i + 1] == 188 && b[i + 2] == 125 ||
+            b[i] == 85 && b[i + 1] == 234 && b[i + 2] == 70 ||
             b[i] == 5 && b[i + 1] == 45 && b[i + 2] == 187 ||
             b[i] == 193 && b[i + 1] == 169 && b[i + 2] == 238;
     }

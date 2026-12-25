@@ -1,5 +1,5 @@
-/* npm run demo: a made-up party of five. You host as Hollowmere; press the buttons yourself, and
-   the others open chests, take things and put something back. Three of them run the program and
+/* npm run demo: a made-up party of five. You host as Hollowmere; the chest opens by itself after some
+   seconds. Press the buttons yourself, and the others take things and put something back. Three of them run the program and
    come in through the party page like anybody would; Quillon does not have it. */
 'use strict';
 const { World } = require('./world'), { Own } = require('../lib/own'), { MemberLink } = require('./link');
@@ -14,7 +14,8 @@ function start({ split, host, items, feed }) {
   const crew = ['Brannoc', 'Isolde77', 'Tamsin', 'Quillon'].map((n, i) => { const p = w.player(n), own = i < 3 ? new Own({ items }) : null; if (own) p.to.push(own); return { p, own, link: own && new MemberLink() }; });
   const beat = setInterval(() => { feed.state.heard = Date.now(); }, 5000); beat.unref(); feed.state.heard = Date.now();
   const fill = () => { LOOT.forEach((c, i) => w.chest(i + 1, c[0], c[1].filter(x => items.index(x[0]) !== undefined))); w.players.forEach(p => { p.bag = []; p.arrive(); }); };
-  setTimeout(() => { fill(); me.party(w.players.map(p => p.name)); }, 1500);
+  let begins = 0; const arrives = () => { const my = ++begins; setTimeout(() => { if (my === begins && split.step === 'party') me.openChest(1); }, 7000); };
+  setTimeout(() => { fill(); me.party(w.players.map(p => p.name)); arrives(); }, 1500);
   setInterval(() => crew.forEach(c => { if (!c.link || c.busy) return; if (c.link.on) return c.link.sync(c.own); if (host.on && !host.locked && host.room !== c.had) { c.busy = true; setTimeout(() => c.link.join(host.url(), host.code, c.p.name).then(() => { c.had = host.room; }).catch(() => {}).finally(() => { c.busy = false; }), 1500 + 1500 * crew.indexOf(c)); } }), 1000);
   let was = 'party', run = 0;
   setInterval(async () => {
@@ -25,7 +26,7 @@ function start({ split, host, items, feed }) {
       const plan = [() => b.take(1, 0), () => t.take(2, 0), () => i.take(1, 1), () => i.take(1, 2), () => t.take(2, 1), () => me.take(1, 4), () => { me.closeChest(1); me.openChest(2); me.take(2, 4); }, () => { me.closeChest(2); me.openChest(1); }, () => q.take(1, 6), () => q.take(1, 3), () => t.putBack(2, 'T6_SOUL'), () => { i.closeChest(1); i.openChest(2); i.take(2, 1); }, () => { q.closeChest(1); q.openChest(2); q.take(2, 5); }, () => { me.closeChest(1); me.openChest(2); }, () => me.take(2, 2), () => b.say('done'), () => i.say('done'), () => t.say('done')];
       for (const f of plan) { await wait(1700); if (!go()) return; f(); }
     }
-    if (step === 'party') { w.players.forEach(p => p.zone()); fill(); }
+    if (step === 'party') { w.players.forEach(p => p.zone()); fill(); arrives(); }
   }, 300);
 }
 module.exports = { start };

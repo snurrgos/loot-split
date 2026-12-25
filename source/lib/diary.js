@@ -29,7 +29,7 @@ class Diary {
   look(v, side = 'own') {
     const o = this.was[side], on = (a, b) => !o || JSON.stringify(a) !== JSON.stringify(b); this.was[side] = null;
     for (const p of v.people.concat(v.hidden || [])) this.know(p.key, p.name, p.key === v.meKey); if (o && o.id !== v.id && v.step !== 'party') this.chests.clear();
-    const n = { id: v.id, step: v.step, people: v.people.map(p => [p.key, p.share]), chests: v.chests.map(c => [c.key, c.n, c.unread, c.counts, c.in]), takes: Object.fromEntries(v.takes.map(t => [t.key, [t.by, t.id, t.n, t.sure]])), loose: v.loose.map(t => t.key), turn: (v.turn && v.turn.key) || '', ready: v.people.filter(p => p.ready).map(p => p.key), paid: v.pay.filter(p => p.done).length, lead: v.leader.key, sums: v.sums };
+    const n = { id: v.id, step: v.step, people: v.people.map(p => [p.key, p.share]), chests: v.chests.map(c => [c.key, c.n, c.unread, c.counts, c.in]), takes: Object.fromEntries(v.takes.map(t => [t.key, [t.by, t.id, t.n, t.sure]])), loose: v.loose.map(t => t.key), turn: (v.turn && v.turn.key) || '', ready: v.people.filter(p => p.ready).map(p => p.key), waits: v.chests.filter(c => (v.openAgain || []).includes(c.name)).map(c => c.key), paid: v.pay.filter(p => p.done).length, lead: v.leader.key, sums: v.sums };
     const who = k => this.know(k) || 'nobody', many = n => n === 1 ? '1 person' : n + ' people', thing = (id, x) => id + (x > 1 ? ' x' + x : '');
     if (on(n.people, o && o.people)) this.note('Party: ' + many(n.people.length) + ', ' + count(n.people.filter(p => p[1]).length, 'share') + (o ? '' : ', step ' + v.step));
     if (o && (o.step !== n.step || o.id !== n.id)) this.note('Step: ' + n.step + (n.step === 'take' ? (v.sums ? ', ' + count(v.chests.filter(c => c.in).length, 'chest') + ', ' + count(v.sums.scanned, 'item') : '') + ', total ' + v.total + ', each ' + v.share : n.step === 'done' && v.sums ? ', ' + v.sums.scanned + ' scanned, ' + v.sums.taken + ' taken, ' + v.sums.left + ' left' : ''));
@@ -38,7 +38,7 @@ class Diary {
       for (const k in n.takes) { const [by, id, x, sure] = n.takes[k], b = o.takes[k]; if (!b) this.note('Took: ' + (by ? who(by) : 'nobody named') + ', ' + thing(id, x) + (sure ? ', certain' : ', seen in the chest')); else if (b[0] !== by) this.note('Moved: ' + thing(id, x) + ' from ' + (b[0] ? who(b[0]) : 'nobody') + ' to ' + (by ? who(by) : 'nobody')); else if (b[2] !== x) this.note('Changed: ' + (by ? who(by) : 'nobody named') + ', ' + thing(id, x) + ', was ' + b[2]); }
       for (const k in o.takes) if (!n.takes[k] && Object.keys(n.takes).length < 200) this.note('Back: ' + thing(o.takes[k][1], o.takes[k][2]) + ', had ' + (o.takes[k][0] ? who(o.takes[k][0]) : 'nobody named'));
       if (n.loose.length > o.loose.length) this.note('Without a name: ' + count(n.loose.length, 'thing'));
-      if (n.turn !== o.turn && n.turn) this.note('Turn: ' + who(n.turn)); for (const k of n.ready) if (!o.ready.includes(k)) this.note('Done: ' + who(k)); if (n.paid !== o.paid) this.note('Paid: ' + n.paid + ' of ' + v.pay.length);
+      if (n.turn !== o.turn && n.turn) this.note('Turn: ' + who(n.turn)); for (const k of n.ready) if (!o.ready.includes(k)) this.note('Done: ' + who(k)); if (n.waits.length && n.waits.join() !== o.waits.join()) this.note('Waits until opened once more: ' + n.waits.map(x => this.chest(x)).join(', ')); if (n.paid !== o.paid) this.note('Paid: ' + n.paid + ' of ' + v.pay.length);
     }
     if (o && n.lead !== o.lead) this.note('Leader: ' + who(n.lead)); this.was[side] = n;
   }

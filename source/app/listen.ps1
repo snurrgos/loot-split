@@ -64,7 +64,7 @@ try {
     # the answers from Albion's own servers, for this helper only, for as long as it runs.
     if (-not $opened -and [LootListen]::OnlyOut) {
       $opened = $true
-      New-NetFirewallRule -DisplayName $rule -Direction Inbound -Action Allow -Program (Get-Process -Id $PID).Path -RemoteAddress 5.188.125.0/24, 5.45.187.0/24, 193.169.238.0/24 | Out-Null
+      New-NetFirewallRule -DisplayName $rule -Direction Inbound -Action Allow -Program (Get-Process -Id $PID).Path -RemoteAddress 5.188.125.0/24, 85.234.70.0/24, 5.45.187.0/24, 193.169.238.0/24 | Out-Null
     }
   }
 } finally { Remove-NetFirewallRule -DisplayName $rule -ErrorAction SilentlyContinue }
