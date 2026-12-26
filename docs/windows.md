@@ -2,7 +2,7 @@
 
 # Loot Split on Windows
 
-For Windows 10 and 11. **[⬇ Download LootSplit-Setup.exe](https://github.com/snurrgos/loot-split/raw/main/LootSplit-Setup.exe)** (25 MB, version 2.5)
+For Windows 10 and 11. **[⬇ Download LootSplit-Setup.exe](https://github.com/snurrgos/loot-split/raw/main/LootSplit-Setup.exe)** (25 MB, version 2.6)
 
 1. Download it and double-click `LootSplit-Setup.exe`. Windows will warn you, see below.
 2. Read the page "Before you install", tick the box and press Install.

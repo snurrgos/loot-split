@@ -196,13 +196,15 @@ class Split {
     return o;
   }
   /* SCANNING HAS A START AND AN END (asked for on 25 December 2026: “if I accidentally open my bank that might be added so the scanning of
-     chests need to have an end”). Off: nothing gets in. On: every chest that is opened gets in by itself, but never a bank or an
-     island chest. Locked: what is in counts, and nothing new gets in. Whatever stays out is said, with a button to add it */
+     chests need to have an end”). Off: nothing gets in. On: every chest that is opened gets in by itself, also on an island,
+     where many a party splits its loot; only a bank waits for a yes. Locked: what is in counts, and nothing new gets in. Whatever stays
+     out is said, with a button to add it */
   scanning() { return this.step === 'scan' ? 'on' : this.step === 'party' ? 'off' : this.step === 'take' && this.more ? 'on' : 'locked'; }
-  private_(c) { return c.name === 'Bank' || /@ISLAND@/.test(c.place || ''); }
+  bank_(c) { return c.name === 'Bank'; }
+  private_(c) { return this.bank_(c) || /@ISLAND@/.test(c.place || ''); }   // before scanning begins: only a question while it is open
   /* opened: an empty one has nothing to add, and that is said too. A no holds until the chests are locked, or until scanning starts again */
   looked_(c) { const on = this.scanning() === 'on', old = this.chests[c.guid]; this.bare = on && !old && !c.unread && !c.slots.length ? c.name || 'That chest' : ''; if ((on || !old || !old.firm) && old && !old.counts && !this.left[c.guid]) old.said = old.dropped = old.firm = false; if (this.bare) this.changed(); }
-  goesIn(k) { const c = this.chests[k]; if (!this.calm || this.scanning() !== 'on' || this.step !== 'take' || !c || this.left[k] || c.unread || c.said || c.dropped || c.away || this.private_(c)) return; this.act({ do: 'addChest', chest: k }); }
+  goesIn(k) { const c = this.chests[k]; if (!this.calm || this.scanning() !== 'on' || this.step !== 'take' || !c || this.left[k] || c.unread || c.said || c.dropped || c.away || this.bank_(c)) return; this.act({ do: 'addChest', chest: k }); }
   waits(k) { return !!this.chests[k] && !this.left[k]; }
   sawChest(c) {
     const old = this.chests[c.guid], items = this.bag(c.slots, false), going = this.step === 'take' || this.step === 'done';
@@ -211,7 +213,7 @@ class Split {
     /* a named one in another place than the first (a chest looked into in town meanwhile) does not count by itself either */
     const place = old ? old.place : this.here, first = Object.values(this.chests).find(x => x.counts && x.place), away = !old && !!(place && first && first.place !== place);
     /* a chest somebody gave a name to counts by itself. The bank tab and nameless ones may be private: the host ticks them */
-    this.chests[c.guid] = { name: c.name, items, unread: c.unread, place, away: old ? old.away : away, late: old ? old.late : this.step === 'take', counts: old ? old.counts : this.calm ? this.step === 'scan' && !away && !this.private_({ name: c.name, place }) : !away && !!(c.known && c.name && c.name !== 'Bank'), no: old ? old.no : Object.keys(this.chests).length + 1, worth, at: this.now(), said: !!(old ? old.said : this.step === 'take' && c.name === 'Bank' && this.run.noBank), first: keep ? old.first : items, firstAt: keep ? old.firstAt : this.now(), hold: keep && !!old.hold, kept: keep ? old.kept : undefined, ...(this.calm && old && old.dropped ? { dropped: true } : {}) }; if (this.chests[c.guid].counts) Object.assign(this.gamePrice, worth);
+    this.chests[c.guid] = { name: c.name, items, unread: c.unread, place, away: old ? old.away : away, late: old ? old.late : this.step === 'take', counts: old ? old.counts : this.calm ? this.step === 'scan' && !away && !this.bank_(c) : !away && !!(c.known && c.name && c.name !== 'Bank'), no: old ? old.no : Object.keys(this.chests).length + 1, worth, at: this.now(), said: !!(old ? old.said : this.step === 'take' && c.name === 'Bank' && this.run.noBank), first: keep ? old.first : items, firstAt: keep ? old.firstAt : this.now(), hold: keep && !!old.hold, kept: keep ? old.kept : undefined, ...(this.calm && old && old.dropped ? { dropped: true } : {}) }; if (this.chests[c.guid].counts) Object.assign(this.gamePrice, worth);
     /* the chest opened last, when it only counts once the host says so: its button is the next step (2026-12-23) */
     this.asking = this.chests[c.guid].counts || old && (old.said || old.dropped) ? '' : c.guid; if (old && (old.said || old.dropped)) this.chests[c.guid].said = true;
     this.changed();
@@ -708,7 +710,9 @@ case 'control': this.askLead(L.key(this.me), a.key || L.key(this.me)); break;
     };
   }
   view() {
-    const ask = this.unanswered(), s = this.shared(), { run, settle } = this.result(), sum = o => Object.values(o).reduce((a, n) => a + n, 0), not = n => (run.members[L.key(n)] || {}).status !== 'in', kept = n => (run.members[L.key(n)] || {}).status !== 'out', msg = run.split && run.split.total ? L.messages(run).game : '', say = { summary: this.step === 'done' && run.split ? this.summary(run.split) : '', turns: this.turnLine(run.split), pay: settle && !settle.ask && !settle.loose ? L.payChat(settle.pay.some(p => !p.done) ? settle.pay.filter(p => !p.done) : settle.pay) : [] };
+    const ask = this.unanswered(), s = this.shared(), { run, settle } = this.result(), sum = o => Object.values(o).reduce((a, n) => a + n, 0), not = n => (run.members[L.key(n)] || {}).status !== 'in', kept = n => (run.members[L.key(n)] || {}).status !== 'out', msg = run.split && run.split.total ? L.messages(run).game : '', say = { summary: this.step === 'done' && run.split ? this.summary(run.split) : '', turns: this.turnLine(run.split), take: [], pay: settle && !settle.ask && !settle.loose ? L.payChat(settle.pay.some(p => !p.done) ? settle.pay.filter(p => !p.done) : settle.pay) : [] };
+    /* PARTY CHAT while they take: the turns, or that everybody can take. There is always something to paste, also when everybody takes at once */
+    if (this.step === 'take' && !this.closing) say.take = say.turns.length ? say.turns : msg && !(run.turn && run.turn.done) ? [msg + '. ' + (this.sharers().length > 1 ? 'Everybody can take now, up to that much.' : 'Take it now.')] : msg ? [msg + '.'] : [];
     /* a chest that is not in yet: what the game says now, not the price of an older split */
     const told = (c, k, x) => { const w = ((c.worth || {})[x.id] || 0) * x.n; return this.left[k] || this.paid() && this.fixed[x.id] ? x.value || w : w || x.value; };
     return {

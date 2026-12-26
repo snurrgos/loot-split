@@ -8,7 +8,7 @@ It's free, and your party needs nothing but a link.
 | Windows 10 and 11 | Mac (macOS 13.5 or newer) |
 |:---:|:---:|
 | **[⬇ Download for Windows](https://github.com/snurrgos/loot-split/raw/main/LootSplit-Setup.exe)** | **[⬇ Download for Mac](https://github.com/snurrgos/loot-split/raw/main/LootSplit.pkg)** |
-| version 2.5, 25 MB | version 2.5, 82 MB |
+| version 2.6, 25 MB | version 2.6, 82 MB |
 | [How to install it](docs/windows.md) | [How to install it](docs/mac.md) |
 
 Windows or your Mac will warn you the first time, because Loot Split has no paid signature. The install pages show what to press.
@@ -16,8 +16,8 @@ Windows or your Mac will warn you the first time, because Loot Split has no paid
 > 🚧 **Under construction.** Loot Split is new and still being tested, so look at the numbers before anybody pays.
 > **Feedback is very welcome**, also when everything worked: [tell us how it went](https://github.com/snurrgos/loot-split/issues/new) (you need a free GitHub account).
 >
-> **What is tested:** version 2.5 has been in one short real split, on Windows with four people, and it counted right. On a Mac it has only been
-> tried with a made-up game. It looks and works quite differently from version 28. Not tested yet: a long split, uninstalling on a Mac, and Intel Macs.
+> **What is tested:** version 2.6 has only been tried with a made-up game so far. It is version 2.5 with small changes, and
+> 2.5 has been in one short real split, on Windows with four people. Not tested yet: a long split, uninstalling on a Mac, and Intel Macs.
 
 > ⚠️ **Use it at your own risk.** Loot Split reads the game's network traffic, which Albion Online's terms may not allow, and that could affect your account.
 > It is an independent fan project. It is not affiliated with, endorsed by or sponsored by Sandbox Interactive GmbH or Albion Online.
@@ -25,8 +25,8 @@ Windows or your Mac will warn you the first time, because Loot Split has no paid
 ## How it works
 
 1. **Who shares.** Say that you host. Your party fills in by itself, and every name has a switch: In or Out.
-2. **Scan the chests.** Press “Start scanning chests” and open the loot chests in the game. They get in by themselves. A bank, or a chest on an island, waits until you press “Add it”, because it can be your own. Press “Done” and the chests are locked. “Scan more” opens it again. A sign always says if it is scanning.
-3. **Take.** Everybody at once, or one at a time: press a name, and that person takes. You see who took what. Drag a name to move it.
+2. **Scan the chests.** Press “Start scanning chests” and open the loot chests in the game. They get in by themselves. A bank waits until you press “Add it”, because it can be your own. Press “Done” and the chests are locked. “Scan more” opens it again. A sign always says if it is scanning.
+3. **Take.** Everybody at once, or one at a time: press a name, and that person takes. You see who took what. Drag a name to move it. “Copy for party chat” gives you a text to paste in the game.
 4. **Pay each other.** It says who pays whom. You trade the silver in the game yourselves.
 
 **Undo** takes back your last press. **Cancel split** or **Main page** at the top takes you back to the start, and the split is kept.
