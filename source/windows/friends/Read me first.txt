@@ -22,7 +22,7 @@ EVERY TIME YOU PLAY
 
 WHAT IT DOES AND DOES NOT DO
 - It only reads what the game sends to your own PC. It sends nothing to the game and changes nothing in it.
-- It asks albion-online-data.com for prices and albiononline.com for item pictures. Only item names go there.
+- It asks albiononline.com for item pictures. Only item names go there. The value of an item is the one your own game shows, never from the market.
 - It asks GitHub, where Loot Split is kept, if there is a new version. Nothing about you goes there, and you can switch
   it off in the Settings. It only takes a version that is signed by its maker.
 - Your splits stay on your PC, in the folder LootSplit in your user folder. Only while you open a party page, or join

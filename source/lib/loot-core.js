@@ -1,6 +1,5 @@
 /* loot-core.js — the rules for a loot run, shared by the page (84-lootsplit.js),
-   bridge.js and the tests. Pure: no database, no DOM. The network is only touched
-   through the fetch function handed to prices().
+   bridge.js and the tests. Pure: no database, no DOM, no network.
 
    A RUN lives at stream/party/run (stream/party is already public, so the overlay
    can read it without new database rules):
@@ -21,10 +20,15 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   var RUN = 'stream/party/run', PAGE = 'stream/party/lootPage/active', CHEERS = 'stream/party/cheers', PRIVATE = 'stream/bankRegister';
-  var MARKETS = 'Lymhurst,Bridgewatch,Martlock,Thetford,Fort Sterling,Caerleon,Brecilien';
 
   function key(name) { return String(name).trim().toLowerCase().replace(/[.$#[\]\/\x00-\x1f\x7f]/g, '_'); }
   function isTrash(id) { return /(^|_)TRASH(_|$)/.test(String(id)); }
+
+  /* What one take is worth. The same gear in two qualities has two values in the inventory: `vs` holds the value of each piece then
+     (27 December 2026), and it only counts while it fits how many there are */
+  function worthOf(t, price) {
+    var n = Number(t.n) || 1; return Array.isArray(t.vs) && t.vs.length === n ? t.vs.reduce(function (a, v) { return a + v; }, 0) : (Number(price[t.id]) || 0) * n;
+  }
 
   /* Who has received what. Only people confirmed as party count: the game can also
      show pickups by strangers nearby, and those must not reach the stream. */
@@ -37,11 +41,11 @@
     var got = (run.taking ? run.takes : run.picks) || {};
     Object.keys(got).forEach(function (pk) {
       var p = got[pk], r = p && rows[key(p.by)];
-      if (p && !p.by && run.taking) o.loose.push({ key: pk, by: '', name: p.name, id: p.id, n: Number(p.n) || 1, value: (Number(price[p.id]) || 0) * (Number(p.n) || 1), ts: Number(p.ts) || 0 });   // gone from a chest, nobody named yet
+      if (p && !p.by && run.taking) o.loose.push({ key: pk, by: '', name: p.name, id: p.id, n: Number(p.n) || 1, value: worthOf(p, price), ts: Number(p.ts) || 0 });   // gone from a chest, nobody named yet
       if (!r) return;
-      var n = Number(p.n) || 1, v = Number(price[p.id]) || 0;
-      r.items += n; r.value += v * n; if (!v) r.unpriced += n;
-      o.latest.push({ key: pk, by: r.name, name: p.name, id: p.id, n: n, value: v * n, ts: Number(p.ts) || 0 });
+      var n = Number(p.n) || 1, v = worthOf(p, price);
+      r.items += n; r.value += v; if (!v) r.unpriced += n;
+      o.latest.push({ key: pk, by: r.name, name: p.name, id: p.id, n: n, value: v, ts: Number(p.ts) || 0 });
     });
     o.rows = Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (a, b) { return b.value - a.value || b.items - a.items || (a.name < b.name ? -1 : 1); });
     o.rows.forEach(function (r) { o.items += r.items; o.value += r.value; o.unpriced += r.unpriced; });
@@ -118,24 +122,5 @@
   }
   function payChat(pay) { return pay.length ? chatList('Loot split: ', 'Also: ', pay.map(function (p) { return p.from + ' pays ' + p.to + ' ' + Number(p.n).toLocaleString('en-US'); })) : ['Loot split: nobody owes anything.']; }
 
-  /* Average market price over the last week it was sold, weighted by how many were
-     sold, from the Albion Online Data Project (Europe). Only item ids are sent.
-     → { id: silver }; an id nobody has reported sales for is 0. Throws when the
-     service is down or says we ask too often, so the caller can try later. */
-  function prices(ids, fetcher, region) {
-    if (!ids.length) return Promise.resolve({});
-    return fetcher('https://' + ({ west: 1, east: 1, europe: 1 }[region] ? region : 'europe') + '.albion-online-data.com/api/v2/stats/history/' + ids.map(encodeURIComponent).join(',') + '?time-scale=24&locations=' + encodeURIComponent(MARKETS)).then(function (rows) {
-      if (!Array.isArray(rows)) throw new Error('no prices in the answer');
-      return average(ids, rows);
-    });
-  }
-  function average(ids, rows) {
-    var o = {}; ids.forEach(function (id) {
-      var days = []; rows.forEach(function (r) { if (r.item_id === id) (r.data || []).forEach(function (d) { if (d.item_count > 0 && d.avg_price > 0) days.push({ t: Date.parse(d.timestamp + 'Z'), n: d.item_count, p: d.avg_price }); }); });
-      var last = days.reduce(function (a, d) { return Math.max(a, d.t); }, 0), n = 0, sum = 0;
-      days.forEach(function (d) { if (d.t > last - 7 * 864e5) { n += d.n; sum += d.n * d.p; } });
-      o[id] = n ? Math.round(sum / n) : 0;
-    }); return o;
-  }
-  return { RUN: RUN, PAGE: PAGE, CHEERS: CHEERS, PRIVATE: PRIVATE, key: key, isTrash: isTrash, tally: tally, contents: contents, added: added, worth: worth, missing: missing, split: split, record: record, turns: turns, nextTurn: nextTurn, short: short, messages: messages, CHAT: CHAT, turnsChat: turnsChat, payChat: payChat, prices: prices, average: average };
+  return { RUN: RUN, PAGE: PAGE, CHEERS: CHEERS, PRIVATE: PRIVATE, key: key, isTrash: isTrash, worthOf: worthOf, tally: tally, contents: contents, added: added, worth: worth, missing: missing, split: split, record: record, turns: turns, nextTurn: nextTurn, short: short, messages: messages, CHAT: CHAT, turnsChat: turnsChat, payChat: payChat };
 });

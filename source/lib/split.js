@@ -12,6 +12,8 @@ const { ChestReader, Nearby, reconcile, historyEntry } = require('./chest-scan')
 const L = require('./loot-core'), S = require('./settle'), { Own, tagOf } = require('./own');
 const { runs } = require('./runs'), { PartyList, isName } = require('./party-list');
 const SOON = 120e3;   // from the first look into a chest to the yes: what was taken in between counts too
+const FRESH = 15e3;   // a closed chest that was looked into during the turn, and so lately, needs no other look
+const QUICK = 20e3;   // how soon after a turn a closed chest is looked into, and what is gone is still for the one before
 const LATE = 6000;   // how long a member's own report may be on its way
 
 const DONE_LINE = /^\W*(?:i'?m\s+|im\s+|all\s+)*(?:done|ready|rdy|klar)\W*$/i;
@@ -22,16 +24,16 @@ class Split {
     this.items = items; this.me = me; this.now = now; this.changed = changed;
     this.reader = new ChestReader(); this.reader.now = now; this.near = new Nearby(); this.own = new Own({ items, now });   // the host's own moves are as certain as a member's report
     this.list = new PartyList(); this.gameLead = ''; this.partyNow = []; this.partyOf = []; this.partyNo = 0; this.outFor = null; this.toldBy = new Set(); this.toldAll = null; this.live = false; this.ended = false; this.gone = new Set(); this.say = this.say || (() => {});   /* gone: who left the party in the game. say(words, key): for the log */   // partyOf: the party this list is for; partyNo counts the new ones
-     this.gamePrice = {}; this.askedPrice = {};
+    this.gamePrice = {}; this.look = null;
     this.here = ''; this.seq = 0; this.never = {}; this.lastParty = []; this.before = null; this.shelf = [];   // shelf: splits stopped before that one. who never wants a share, the party before this one, and the split before this one
     this.fresh();
   }
   /* out: whom the party list may not put back. The game never says who leaves, so its list can be from yesterday */
   fresh(out = new Set()) {
-    this.id = ''; this.step = 'party'; this.asking = ''; this.chests = {}; this.fixed = {}; this.out = new Set(out); this.run = { state: { id: '', active: true }, members: {}, noTurns: false, guest: false }; this.follow(); this.more = false;
+    this.id = ''; this.step = 'party'; this.asking = ''; this.chests = {}; this.fixed = {}; this.look = null; this.out = new Set(out); this.run = { state: { id: '', active: true }, members: {}, noTurns: false, guest: false }; this.follow(); this.more = false;
     if (this.me) this.member(this.me, 'in'); this.partyNow.forEach(n => this.member(n, 'in', true));
   }
-  follow() { Object.assign(this, { base: {}, left: {}, ops: [], mine: {}, theirs: {}, back: {}, readAt: {}, again: {}, late: [], looked: 0, unopened: [], hist: [], seen: {}, dirty: false, reports: {}, applied: new Set(), sure: {}, closing: 0, gap: {}, spoke: {}, since: {} }); }
+  follow() { Object.assign(this, { base: {}, left: {}, ops: [], mine: {}, theirs: {}, back: {}, readAt: {}, again: {}, late: [], looked: 0, unopened: [], hist: [], seen: {}, dirty: false, reports: {}, applied: new Set(), sure: {}, closing: 0, gap: {}, spoke: {}, since: {}, look: null }); }
 
   /* THE GAME WAS NOT HEARD FOR A WHILE (the listener stopped, or the program was started again).
      Every chest has to be read once more. What went in between is nobody's by itself, because the
@@ -65,7 +67,7 @@ class Split {
     }
     if (c) {
       if (c.mine) this.ops.push({ t: 'mine', ...c.mine });
-      this.ops.push({ t: 'open', key: c.guid, slots: c.slots, unread: c.unread, from: this.readAt[c.guid] || this.lockedAt, by: this.takerSince(this.readAt[c.guid] || 0) }); if (!c.unread) this.readAt[c.guid] = this.now();
+      this.ops.push({ t: 'open', key: c.guid, slots: c.slots, unread: c.unread, from: this.readAt[c.guid] || this.lockedAt, by: this.takerSince(this.readAt[c.guid] || 0), at: this.now() }); if (!c.unread) this.readAt[c.guid] = this.now();
     }
   }
   request(op, p) {
@@ -190,8 +192,8 @@ class Split {
   nameOf(id) { const ench = id.split('@')[1]; return (this.items.name(id) || id) + (ench ? ' .' + ench : ''); }
   /* price false: only looked into. What lies in a private chest never sets the price of the loot (found 25 December 2026) */
   bag(slots, price = true) {
-    const o = {}, worth = {};
-    for (const x of slots) { const id = this.idOf(x.index); o[id] = (o[id] || 0) + x.n; if (x.v > 0) { const w = worth[id] || (worth[id] = [0, 0]); w[0] += x.v * x.n; w[1] += x.n; } }
+    const o = {}, worth = {}, mix = this.lastMix = {};
+    for (const x of slots) { const id = this.idOf(x.index); o[id] = (o[id] || 0) + x.n; if (x.v > 0) { const m = mix[id] || (mix[id] = {}); m[x.v] = (m[x.v] || 0) + x.n; const w = worth[id] || (worth[id] = [0, 0]); w[0] += x.v * x.n; w[1] += x.n; } }
     for (const id in worth) worth[id] = Math.round(worth[id][0] / worth[id][1]); if (price) Object.assign(this.gamePrice, worth); this.lastWorth = worth;
     return o;
   }
@@ -213,7 +215,7 @@ class Split {
     /* a named one in another place than the first (a chest looked into in town meanwhile) does not count by itself either */
     const place = old ? old.place : this.here, first = Object.values(this.chests).find(x => x.counts && x.place), away = !old && !!(place && first && first.place !== place);
     /* a chest somebody gave a name to counts by itself. The bank tab and nameless ones may be private: the host ticks them */
-    this.chests[c.guid] = { name: c.name, items, unread: c.unread, place, away: old ? old.away : away, late: old ? old.late : this.step === 'take', counts: old ? old.counts : this.calm ? this.step === 'scan' && !away && !this.bank_(c) : !away && !!(c.known && c.name && c.name !== 'Bank'), no: old ? old.no : Object.keys(this.chests).length + 1, worth, at: this.now(), said: !!(old ? old.said : this.step === 'take' && c.name === 'Bank' && this.run.noBank), first: keep ? old.first : items, firstAt: keep ? old.firstAt : this.now(), hold: keep && !!old.hold, kept: keep ? old.kept : undefined, ...(this.calm && old && old.dropped ? { dropped: true } : {}) }; if (this.chests[c.guid].counts) Object.assign(this.gamePrice, worth);
+    this.chests[c.guid] = { name: c.name, items, unread: c.unread, place, away: old ? old.away : away, late: old ? old.late : this.step === 'take', counts: old ? old.counts : this.calm ? this.step === 'scan' && !away && !this.bank_(c) : !away && !!(c.known && c.name && c.name !== 'Bank'), no: old ? old.no : Object.keys(this.chests).length + 1, worth, mix: keep ? old.mix : this.lastMix, nowMix: this.lastMix, at: this.now(), said: !!(old ? old.said : this.step === 'take' && c.name === 'Bank' && this.run.noBank), first: keep ? old.first : items, firstAt: keep ? old.firstAt : this.now(), hold: keep && !!old.hold, kept: keep ? old.kept : undefined, ...(this.calm && old && old.dropped ? { dropped: true } : {}) }; if (this.chests[c.guid].counts) Object.assign(this.gamePrice, worth);
     /* the chest opened last, when it only counts once the host says so: its button is the next step (2026-12-23) */
     this.asking = this.chests[c.guid].counts || old && (old.said || old.dropped) ? '' : c.guid; if (old && (old.said || old.dropped)) this.chests[c.guid].said = true;
     this.changed();
@@ -363,7 +365,7 @@ class Split {
   among(t) { if (!t || !t.from || t.gap) return []; const h = this.hist, me = L.key(this.me); return [...new Set(h.filter((x, i) => x.key && x.key !== me && x.at <= t.ts && (i === h.length - 1 || h[i + 1].at > t.from)).map(x => x.key))]; }
   noteSeen() { this.others().forEach(o => { if (this.near.sees(o.key, L.key)) this.seen[o.key] = this.now(); }); }
 
-  put(key, index, n) { const c = this.left[key], id = this.idOf(index); if (!c) return false; c[id] = Math.max(0, (c[id] || 0) + n); if (!c[id]) delete c[id]; this.dirty = true; return true; }
+  put(key, index, n, v) { const c = this.left[key], id = this.idOf(index), m = v && ((this.chests[key] || {}).nowMix || {}); if (!c) return false; if (m) { const o = m[id] || (m[id] = {}); o[v] = Math.max(0, (o[v] || 0) + n); if (!o[v]) delete o[v]; } c[id] = Math.max(0, (c[id] || 0) + n); if (!c[id]) delete c[id]; this.dirty = true; return true; }
   note(bag, id, n) { bag[id] = (bag[id] || 0) + n; }
   flush() {
     if (this.step !== 'take') return;
@@ -375,15 +377,18 @@ class Split {
         if (!this.left[o.key]) continue;
         if (!o.was && !!o.unread !== !!this.again[o.key]) { this.again[o.key] = !!o.unread; this.changed(); }
         if (o.unread) continue;
-        const was = this.left[o.key], gap = this.gap[o.key], theirs = gap ? this.theirs[GAP] || (this.theirs[GAP] = {}) : theirs_; this.left[o.key] = this.bag(o.slots); this.dirty = true; if (gap) { delete this.gap[o.key]; this.changed(); }
-        if (theirs) for (const id in was) { const n = was[id] - (this.left[o.key][id] || 0); if (n > 0) this.note(theirs, id, n); }
+        const was = this.left[o.key], gap = this.gap[o.key], theirs = gap ? this.theirs[GAP] || (this.theirs[GAP] = {}) : theirs_; this.left[o.key] = this.bag(o.slots); if (this.chests[o.key]) this.chests[o.key].nowMix = this.lastMix; this.dirty = true; if (gap) { delete this.gap[o.key]; this.changed(); }
+        const look = this.look && this.look.chests.includes(o.key) ? this.look : null; let to = theirs;
+        if (look) { look.chests = look.chests.filter(k => k !== o.key); this.changed(); if (!look.chests.length) this.look = null;
+          if (o.by === '?' && !gap && this.fits(look, was, this.left[o.key], o)) to = this.theirs[look.name] || (this.theirs[look.name] = {}); }
+        if (to) for (const id in was) { const n = was[id] - (this.left[o.key][id] || 0); if (n > 0) this.note(to, id, n); }
         for (const id in was) if (was[id] > (this.left[o.key][id] || 0)) out(id, o.key);
         for (const id in was) if (was[id] > (this.left[o.key][id] || 0) && o.from < from) from = o.from;
       }
       else if (o.t === 'now') { const was = this.left[o.key]; if (!was) continue; this.left[o.key] = o.items; this.readAt[o.key] = this.now(); this.dirty = true; for (const id in was) { const n = was[id] - (o.items[id] || 0); if (n > 0) out(id, o.key); if (n > 0) this.note(this.theirs['?'] || (this.theirs['?'] = {}), id, n); } if (o.from < from) from = o.from; }
-      else if (o.t === 'into') { if (this.put(o.key, o.item.index, o.item.n) && o.own) this.note(this.back, this.idOf(o.item.index), o.item.n); }
-      else if (o.t === 'gone') { out(this.idOf(o.item.index), o.key); if (this.put(o.key, o.item.index, -o.item.n) && theirs_) this.note(theirs_, this.idOf(o.item.index), o.item.n); }
-      else for (const x of o.list) if (out(this.idOf(x.index), o.from), this.put(o.from, x.index, -x.n) && !this.put(o.to, x.index, x.n)) this.note(this.mine, this.idOf(x.index), x.n);
+      else if (o.t === 'into') { if (this.put(o.key, o.item.index, o.item.n, o.item.v) && o.own) this.note(this.back, this.idOf(o.item.index), o.item.n); }
+      else if (o.t === 'gone') { out(this.idOf(o.item.index), o.key); if (this.put(o.key, o.item.index, -o.item.n, o.item.v) && theirs_) this.note(theirs_, this.idOf(o.item.index), o.item.n); }
+      else for (const x of o.list) if (out(this.idOf(x.index), o.from), this.put(o.from, x.index, -x.n, x.v) && !this.put(o.to, x.index, x.n, x.v)) this.note(this.mine, this.idOf(x.index), x.n);
     }
     this.takeReports(); const late = Object.keys(this.reports).length > 1 && this.now() - (this.lateAt || 0) > 2000;
     if (!this.dirty && !late) return; this.lateAt = this.now();
@@ -391,7 +396,7 @@ class Split {
     const r = reconcile(this.base, now, takes, this.mine, this.theirs, other, this.back, this.me);
     for (const a of r.add) takes[this.now() + '_' + this.seq++] = { ...(a.by === GAP ? { gap: true } : {}), ...(where[a.id] && where[a.id].size === 1 ? { c: [...where[a.id]][0] } : {}), by: a.me ? this.hostOut() ? '' : this.me : a.by === '?' || a.by === GAP ? '' : a.by || other, id: a.id, name: this.nameOf(a.id), n: a.n, ts: this.now(), from, sure: !!a.me };
     for (const c of r.cut) if (c.n) takes[c.key].n = c.n; else delete takes[c.key];
-    this.mine = {}; this.theirs = {}; this.back = {}; this.nameByReports();
+    this.mine = {}; this.theirs = {}; this.back = {}; this.nameByReports(); this.values_();
     const now2 = JSON.stringify([takes, this.short, this.unnamed().length]); if (now2 !== this.said) { this.said = now2; this.changed(); }
   }
   /* splitting for others without a cut: what the host takes out is for somebody else, so the page asks */
@@ -408,7 +413,26 @@ class Split {
     const done = Math.max(0, ...this.without().map(o => this.run.members[o.key].ready || 0)), left = Object.keys(this.left).filter(k => !this.reader.open.has(k) && Object.keys(this.left[k]).length && (this.readAt[k] || 0) < done);
     if (left.join() !== this.unopened.join()) { this.unopened = left; this.changed(); }
   }
-  setTurn(t) { this.run.turn = t && (t.key || t.done) ? { ...t, at: this.now() } : null; if (t && this.run.members[t.key]) delete this.run.members[t.key].later; this.noteTurn(); this.changed(); }
+  /* THE LAST LOOK AFTER A TURN (27 December 2026: 16 things worth 584,393 went out of a chest that was closed on the host's screen while one had
+     the turn and then the next, so they got no name). The turn moves on at once, as always. The page says which chest to open now, and what is
+     gone from it is for the one who was done, as long as it is soon, and not more than somebody can have taken. Else the page asks. */
+  shut() { return Object.keys(this.left).filter(k => !this.reader.open.has(k) && Object.keys(this.left[k]).length && !((this.readAt[k] || 0) > ((this.run.turn || {}).at || 0) && this.now() - this.readAt[k] <= FRESH) && !(this.gap || {})[k]); }
+  /* said while somebody else has the turn: which chests to open once before it goes on, so everything gets the right name */
+  before_() { const k = (this.run.turn || {}).key; return this.step === 'take' && k && k !== L.key(this.me) && !this.covered(k) && !this.look ? this.shut() : []; }
+  toLook(t) {
+    const old = this.hist.length && this.hist[this.hist.length - 1], me = L.key(this.me), m = old && this.run.members[old.key], from = old && old.at; if (this.step !== 'take' || old && t && old.key === t.key) return; const was = this.look; this.look = null;
+    if (!old || !old.key || old.key === me || !m || m.status !== 'in' || this.covered(old.key)) { if (was && old && !old.key) this.look = was; return; }
+    const l = this.shut();
+    if (this.now() - from <= 2000) this.look = was; else if (l.length) this.look = { key: old.key, name: m.name, at: this.now(), chests: l };
+  }
+  /* soon after the turn, only those two had one, and with it they are not far over their share */
+  fits(look, was, now, o) {
+    const cur = (this.run.turn || {}).key || '', h = this.hist; if (!o.at || o.at - look.at > QUICK) return false;
+    let i = h.length - 1; while (i > 0 && h[i].at > o.from) i--; if (h.slice(i).some(x => x.key && x.key !== look.key && x.key !== cur && x.key !== L.key(this.me))) return false;
+    let v = 0; for (const t of Object.values(this.run.takes || {})) if (t.by && L.key(t.by) === look.key) v += this.price(t.id) * t.n; for (const id in was) v += Math.max(0, was[id] - (now[id] || 0)) * this.price(id);
+    const s = this.result().run.split; return !s || !(s.share > 0) || v <= s.share * 1.1;
+  }
+  setTurn(t) { this.toLook(t); this.run.turn = t && (t.key || t.done) ? { ...t, at: this.now() } : null; if (t && this.run.members[t.key]) delete this.run.members[t.key].later; this.noteTurn(); this.changed(); }
   /* A closed chest tells nobody anything. Which ones were not looked at after those without the program were done: they are
      said on the last page, and nothing waits for them. Only names that are on their way are waited for, a few seconds */
   stale() {
@@ -427,12 +451,12 @@ class Split {
   }
   /* the sums once more, on the last page: also some seconds after the look, as the others' programs are heard a little later */
   reckon() { this.step = 'take'; try { this.flush(); } finally { this.step = 'done'; } this.changed(); }
-  tick() { const say = JSON.stringify(this.leadState()); if (say !== this.leadSaid) { this.leadSaid = say; this.changed(); } this.forgetParty(); if (this.step === 'done' && this.looked && !this.paid()) { if (this.now() - this.looked > LATE + 4000) this.looked = 0; this.reader.settle(); this.reckon(); } if (this.step !== 'take') return; this.noteSeen(); this.flush(); this.stepTurn(); this.stepClose(); }
+  tick() { const say = JSON.stringify(this.leadState()); if (say !== this.leadSaid) { this.leadSaid = say; this.changed(); } this.forgetParty(); if (this.step === 'done' && this.looked && !this.paid()) { if (this.now() - this.looked > LATE + 4000) this.looked = 0; this.reader.settle(); this.reckon(); } if (this.step !== 'take') return; this.noteSeen(); this.flush(); const sh = this.before_().join(); if (sh !== this.shutSaid) { this.shutSaid = sh; this.changed(); } this.stepTurn(); this.stepClose(); }
 
   /* ── what the host presses ─────────────────────────────────────── */
   /* pressed from another page, which says what it was looking at. Not when that has changed meanwhile */
   /* whose turn it is only matters for a press about the turn: a share, the order or who took what stays right when the turn moves meanwhile */
-  same(see, what) { const t = this.run.turn || {}; return see.id === this.id && see.step === this.step && (/^(share|order|move|took|tookAll|paid|rest)$/.test(what || '') || (see.turn || '') === (t.key || (t.done ? '-' : ''))); }
+  same(see, what) { const t = this.run.turn || {}; return see.id === this.id && see.step === this.step && (/^(share|order|move|took|tookAll|given|paid|rest)$/.test(what || '') || (see.turn || '') === (t.key || (t.done ? '-' : ''))); }
   runner() { return (this.run.runner || {}).key || ''; }
   /* somebody always leads: the member it was given to, else the host. It never moves to another member by itself */
   leader() { const m = this.run.members[this.runner()]; return m ? { key: this.runner(), name: m.name, host: false } : { key: L.key(this.me), name: this.me, host: true }; }
@@ -497,7 +521,7 @@ class Split {
   stopped(id) { return !!id && (!!this.before && this.before.id === id || this.shelf.some(b => b.id === id)); }
   press(a) {
     if (a.do === 'undo') return this.undo(); const id = this.id, l = this.undos || (this.undos = []), prices = { gamePrice: { ...this.gamePrice }, fixed: { ...this.fixed } }, names = this.decisions().takes, page = this.step, { rest, noTurns } = this.run, m = (this.run.members[a.key] || {}).name || '', x = (this.run.takes || {})[a.take], going = this.step === 'take' || this.step === 'done' || (this.step === 'party' || this.calm && this.step === 'scan') && /^(add|remove|share|order|move|last|turns|cut|guest)$/.test(a.do) || a.do === 'new' && !this.id, c = this.chests[a.chest], was = this.left[a.chest], scan = this.calm && this.step === 'scan', inn = scan && c && c.counts, moreWas = this.more;
-    const say = { turn: 'the turn', ready: 'the turn', last: 'who goes last', give: 'moved to ' + m, leave: x && x.name, left: m, turns: 'how you take', took: x && x.name, tookAll: 'the names', was: 'the names', remove: m || String(a.name || ''), add: String(a.name || ''), share: m, paid: 'a payment', finish: 'finished taking', back: '“We take more”', rest: 'the rest', lost: 'left out', order: 'the order', move: 'the order', cut: 'the percentage', guest: 'whether you share', new: !this.id && 'the names' }[a.do], u = going && say ? { label: say, kind: a.do, ...this.decisions() } : null;
+    const say = { turn: 'the turn', ready: 'the turn', last: 'who goes last', give: 'moved to ' + m, given: 'moved to ' + m, leave: x ? x.name : a.list && 'left out', left: m, turns: 'how you take', took: x && x.name, tookAll: 'the names', was: 'the names', remove: m || String(a.name || ''), add: String(a.name || ''), share: m, paid: 'a payment', finish: 'finished taking', back: '“We take more”', rest: 'the rest', lost: 'left out', order: 'the order', move: 'the order', cut: 'the percentage', guest: 'whether you share', new: !this.id && 'the names' }[a.do], u = going && say ? { label: say, kind: a.do, ...this.decisions() } : null;
     const nos = a.do === 'count' && !a.on && a.chest === '*' && this.calm ? this.view().chests.filter(x => x.asks).map(x => x.key) : null; if (nos) { nos.forEach(k => this.act({ do: 'count', chest: k, on: false })); if (nos.length) l.push({ id, label: 'the chests', act: { do: 'askAgain', chests: nos } }); return; }
     const lead = this.leader().key, asked = this.run.leadAsk, chests = a.do === 'new' && !id ? this.chests : null;
     const put = a.do === 'added' && this.step === 'take' ? JSON.parse(JSON.stringify({ base: this.base, notLoot: this.run.notLoot || null })) : null;   // “Loot was put in”: Undo asks again
@@ -506,6 +530,7 @@ class Split {
     if (this.id === id && a.do !== 'undo' && /^(control|leadYes|leadTake)$/.test(a.do) && (this.leader().key !== lead || q && q !== asked)) l.push(this.leader().key !== lead ? { id, label: 'who leads', act: { do: 'control', key: lead } } : { id, label: 'the question about who leads', act: { do: 'leadStop' } });
     /* scanning: every press of it can be taken back too */
     const back = !this.calm ? null : a.do === 'scan' && this.step === 'scan' ? { id: this.id, label: 'the start of scanning', act: { do: 'back' } } : a.do === 'lock' && this.step === 'take' ? { id: this.id, label: 'locking the chests', act: { do: 'more', on: true } } : a.do === 'more' && this.more !== moreWas ? { id, label: this.more ? 'scanning again' : 'locking the chests', act: { do: 'more', on: !this.more } } : scan && a.do === 'count' && c && c.counts !== inn ? { id, label: c.name || 'the chest', act: { do: 'count', chest: a.chest, on: inn } } : scan && a.do === 'back' && this.stopped(id) ? { label: 'the end of scanning', of: id, act: { do: 'resume' } } : null; if (back) { l.push(back); if (l.length > 60) l.shift(); return; }
+
     if (u && chests) u.chests = chests; if (u) { const { label, kind, ...before } = u, bare = d => JSON.stringify({ ...d, run: { ...d.run, turn: d.run.turn && { ...d.run.turn, at: 0 } } }); if (bare(before) !== bare(this.decisions())) l.push(u); }   // a press that changed nothing is nothing to undo
     else if (a.do === 'new' && this.before && this.before.id === id) l.push({ label: page === 'take' || page === 'scan' ? 'Cancel split' : 'the new split', of: id, act: { do: 'resume' } });
     else if (a.do === 'yes' && !going && this.step === 'take' && this.left[a.chest]) l.push({ id: this.id, label: c.name || 'the chest', act: { do: 'unyes', chest: a.chest } });
@@ -577,7 +602,7 @@ case 'control': this.askLead(L.key(this.me), a.key || L.key(this.me)); break;
         if (a.on) { for (const id in more) this.base[id] = (this.base[id] || 0) + more[id]; this.fix(); } else { const no = this.run.notLoot || (this.run.notLoot = {}); for (const id in more) no[id] = (no[id] || 0) + more[id]; } this.dirty = true; break; }
       /* some things to somebody else in one press: the last ones went to whoever had the turn before */
       case 'give': if (m) { this.flush(); this.give(a.takes, m); this.dirty = true; } break;
-      case 'leave': { const t = (this.run.takes || {})[a.take]; if (t) { t.by = ''; t.lost = t.hand = true; } break; }   // nobody knows: left out of the split
+      case 'leave': for (const k of a.list ? String(a.list).split(',') : [a.take]) { const all = this.run.takes || {}, t = Object.hasOwn(all, k) && all[k]; if (t) { t.by = ''; t.lost = t.hand = true; } } break;   // nobody knows: left out of the split
       /* leaves, and still shares: nothing about the loot changes */
       case 'left': if (m) { m.left = a.on !== false; const t = this.run.turn; if (m.left && t && t.key === a.key) { this.flush(); this.setTurn(null); this.run.noTurns = true; } } break;
       case 'askAgain': for (const k of a.chests || [a.chest]) { const c = this.chests[k]; if (c) { c.said = c.dropped = c.firm = false; c.at = this.now(); if (c.name === 'Bank') this.run.noBank = false; } } break;
@@ -590,6 +615,10 @@ case 'control': this.askLead(L.key(this.me), a.key || L.key(this.me)); break;
         this.begin([a.chest, ...was.filter(k => k !== a.chest)], this.calm && !!this.run.oneByOne); this.shelf = this.shelf.filter(b => b.undone !== a.chest); if (this.before && this.before.undone === a.chest) this.before = null; break; }   /* the copy from an Undo of this same yes */
       case 'muchOk': if (m) { const p = this.shared().people.find(x => x.key === a.key); this.run.muchOk = { ...this.run.muchOk, [a.key]: p ? p.value : 0 }; } break;
       case 'took': { const t = (this.run.takes || {})[a.take]; if (t && (m || !a.key)) { t.by = m ? m.name : ''; t.hand = !!m; delete t.was; delete t.lost; } break; }
+
+      case 'given': if (m) this.give(String(a.list || '').split(','), m); break;
+      /* nobody took anything out of the chests that were closed: what is gone from them later belongs to a later turn */
+      case 'looked': if (this.look) { this.look.chests.forEach(k => { if (!this.reader.open.has(k)) this.readAt[k] = this.now(); }); this.look = null; } break;
       case 'tookAll': if (m) Object.values(this.run.takes || {}).forEach(t => { if (!t.by) { t.by = m.name; t.hand = true; } }); break;
       /* "Is that right?" Yes, or the right name in one press: the items and the turn go to them */
       case 'ack': if (take) { this.run.ackAt = Number(a.at) || this.now(); this.spoke = {}; } break;   // yes, it was them: also the answer when somebody else wrote done
@@ -661,28 +690,49 @@ case 'control': this.askLead(L.key(this.me), a.key || L.key(this.me)); break;
 
   /* ── what comes out ────────────────────────────────────────────── */
   /* the game's own value first, quality included. Once locked in a price stays, so shares do not move while people pay */
-  /* once somebody has paid, a late price no longer changes what anybody owes */
-  price(id) { if (this.paid()) return this.fixed[id] || 0; return this.fixed[id] || this.gamePrice[id] || this.askedPrice[id] || 0; }
-  prices(got) { Object.assign(this.askedPrice, got); if (this.step === 'take' || this.step === 'done') this.fix(); this.changed(); }
-  /* another server: what was looked up is thrown away and asked again. The game's own values are always from where one plays */
-  otherServer() { this.askedPrice = {}; if (!this.paid()) for (const id in this.fixed) if (!this.gamePrice[id]) delete this.fixed[id]; this.changed(); }
+  /* ONLY WHAT THE INVENTORY SHOWS (decided on 27 December 2026: "the prices in inventory need to match loot split and vice versa").
+     The game sends its own value with every thing, and that is the only one. What it gives none for counts as 0, and that is said.
+     No market, no price service, not as a choice either. Once somebody has paid, a late value no longer changes what anybody owes */
+  price(id) { if (this.paid()) return this.fixed[id] || 0; const k = this.kinds(id); return (k && Math.round(k.sum / k.n)) || this.fixed[id] || this.gamePrice[id] || 0; }
+  /* THE SAME GEAR IN TWO QUALITIES has two values in the inventory (27 December 2026). Until version 38 the chest opened last decided
+     for all of them. Now the pot is the sum of what each shows, and whoever takes one gets the value of that one: values_().
+     → { sum, n, of: { value: how many } } when there are two or more values, else null */
+  merged(keys, what) { const o = {}; for (const k of keys) { const m = (this.chests[k] || {})[what] || {}; for (const id in m) { const a = o[id] || (o[id] = {}); for (const v in m[id]) a[v] = (a[v] || 0) + m[id][v]; } } return o; }
+  kinds(id) {
+    const of = {}; let sum = 0, n = 0; for (const k of this.step === 'take' || this.step === 'done' ? Object.keys(this.left) : this.counted()) { const m = ((this.chests[k] || {}).mix || {})[id]; for (const v in m) { of[v] = (of[v] || 0) + m[v]; sum += v * m[v]; n += m[v]; } }
+    return Object.keys(of).length > 1 ? { sum, n, of } : null;
+  }
+  /* which piece each take was: what the chests held at first, less what is in them now. When that is not certain (two people, two
+     values, a closed chest) each counts as the average, as before. Not after somebody has paid */
+  values_() {
+    if (this.paid()) return; const takes = this.run.takes || {}, now = this.merged(Object.keys(this.left), 'nowMix');
+    for (const id of new Set(Object.values(takes).map(t => t.id))) {
+      const k = this.kinds(id), l = Object.keys(takes).filter(x => takes[x].id === id).sort((a, b) => takes[a].ts - takes[b].ts).map(x => takes[x]); if (!k) { l.forEach(t => { delete t.vs; }); continue; }
+      const in_ = now[id] || {}; if (Object.keys(in_).some(v => !k.of[v])) continue;   // the game changed its estimate meanwhile: what is known stays
+      const gone = {}; for (const v in k.of) gone[v] = Math.max(0, k.of[v] - (in_[v] || 0));
+      const open = l.filter(t => { const need = {}; (t.vs || []).forEach(v => { need[v] = (need[v] || 0) + 1; }); if (t.vs && t.vs.length === t.n && Object.keys(need).every(v => gone[v] >= need[v])) { for (const v in need) gone[v] -= need[v]; return false; } delete t.vs; return true; });
+      const pool = Object.keys(gone).flatMap(v => Array(gone[v]).fill(Number(v))), need = open.reduce((a, t) => a + t.n, 0);
+      if (!open.length || need > 500 || pool.length < need || new Set(pool).size > 1 && (pool.length !== need || new Set(open.map(t => t.by)).size > 1)) continue;
+      open.forEach(t => { t.vs = pool.splice(0, t.n); });
+    }
+  }
   /* what came into the split after somebody had paid gets its price then: the payments show only the difference */
-  fix() { const paid = this.paid(); for (const id in this.base) { if (paid && (id in this.fixed)) continue; const v = paid ? this.isNew(id) && (this.gamePrice[id] || this.askedPrice[id]) : this.price(id); if (v) this.fixed[id] = v; } }
+  fix() { const paid = this.paid(); for (const id in this.base) { if (paid && (id in this.fixed)) continue; const v = paid ? this.isNew(id) && this.gamePrice[id] : this.price(id); if (v) this.fixed[id] = v; } }
   isNew(id) { return !(this.paidFor || []).includes(id); }
-  unpriced() { return Object.keys(this.pot()).filter(id => !UNKNOWN.test(id) && !L.isTrash(id) && !this.gamePrice[id] && this.askedPrice[id] === undefined); }
+  unpriced() { return Object.keys(this.pot()).filter(id => !UNKNOWN.test(id) && !L.isTrash(id) && !this.gamePrice[id]); }
   result() {
     const pot = this.pot(), list = Object.keys(pot).map(id => ({ id, n: pot[id] })), prices = {}; list.forEach(x => { prices[x.id] = this.price(x.id); });
     const run = { ...this.run, prices, takes: this.run.takes || {} }, worth = L.worth(list, prices), t = L.tally(run), people = t.rows.filter(r => r.share);
     run.split = people.length ? L.record(worth.value, people, run.host && run.host.pct, 0) : null;
     /* what nobody shares (somebody left with it, or nobody knows who has it) is out of the share at once, not first when they pay */
-    const out = Object.values(run.takes).reduce((a, x) => a + (x.lost && !x.by ? (prices[x.id] || 0) * (Number(x.n) || 1) : 0), 0); if (out && run.split) { const x = L.split(run.split.total - out, people, run.split.pct); run.split.share = x.share; run.split.fee = x.fee || null; }
+    const out = Object.values(run.takes).reduce((a, x) => a + (x.lost && !x.by ? L.worthOf(x, prices) : 0), 0); if (out && run.split) { const x = L.split(run.split.total - out, people, run.split.pct); run.split.share = x.share; run.split.fee = x.fee || null; }
     return { run, worth, t, settle: run.taking ? S.settle(run) : null, list };
   }
   /* pasted in the game's party chat when turns start: a set order and the one word to type, no questions */
   turnLine(split) {
     const t = this.run.turn; if (this.step !== 'take' || this.run.noTurns || !t || !t.key) return [];
     const some = !this.calm && this.others().some(o => this.has(o.key)), l = this.inRow(L.turns(this.run)).filter(r => !this.run.members[r.key].ready && (!some || r.key === t.key || this.run.members[r.key].later || r.key !== L.key(this.me) && !this.has(r.key))), i = Math.max(0, l.findIndex(r => r.key === t.key)), order = l.slice(i).concat(l.slice(0, i)), me = L.key(this.me); if (this.run.last && t.key !== me) order.sort((a, b) => (a.key === me) - (b.key === me));   // the turn can be in the middle of the row
-    return L.turnsChat({ led: this.runner() ? this.leader().name : '', total: split && split.total - Object.values(this.run.takes || {}).reduce((n, x) => n + (x.lost && !x.by ? this.price(x.id) * x.n : 0), 0), share: split && split.share, some, names: order.map(r => r.name) });
+    return L.turnsChat({ led: this.runner() ? this.leader().name : '', total: split && split.total - Object.values(this.run.takes || {}).reduce((n, x) => n + (x.lost && !x.by ? L.worthOf(x, { [x.id]: this.price(x.id) }) : 0), 0), share: split && split.share, some, names: order.map(r => r.name) });
   }
   /* to share when it is over, for example in Discord. Only copied, never sent by itself */
   summary(split) {
@@ -694,19 +744,21 @@ case 'control': this.askLead(L.key(this.me), a.key || L.key(this.me)); break;
     /* over: the share is what everybody ended with, not what it would have been with everything in the chest taken */
     if (this.step === 'done' && settle && !settle.ask && !settle.loose) { e.share = settle.share; if (settle.rest && !(settle.keeper && settle.keeper !== '-')) e.total = Math.max(0, e.total - settle.rest); (settle.rows || []).forEach(r => { const p = e.people[r.key]; if (p && Math.abs(r.got - r.due) >= 1) p.pays = r.got - r.due; }); }
     return { id: this.id, ...e }; }
-  rowsWorth(bag) { return Object.keys(bag).reduce((a, id) => a + Math.max(0, bag[id]) * this.price(id), 0); }
-  rows(bag) { return Object.keys(bag).filter(id => bag[id] > 0).map(id => ({ id, name: this.nameOf(id), n: bag[id], value: this.price(id) * bag[id] })).sort((a, b) => b.value - a.value || (a.name < b.name ? -1 : 1)); }
+  /* what is in the chests now, each with its own value when that is known */
+  lying(id, n, mix) { const m = mix && mix[id], v = m ? Object.keys(m) : []; return n > 0 && v.length && this.kinds(id) && v.reduce((a, x) => a + m[x], 0) === n ? v.reduce((a, x) => a + x * m[x], 0) : Math.max(0, n) * this.price(id); }
+  rowsWorth(bag, mix) { return Object.keys(bag).reduce((a, id) => a + this.lying(id, bag[id], mix), 0); }
+  rows(bag, mix) { return Object.keys(bag).filter(id => bag[id] > 0).map(id => ({ id, name: this.nameOf(id), n: bag[id], value: this.lying(id, bag[id], mix) })).sort((a, b) => b.value - a.value || (a.name < b.name ? -1 : 1)); }
   shared() {
     const { run, worth, t, settle } = this.result(), going = this.step === 'take' || this.step === 'done', split = run.split || {};
     return {
-      id: this.id, step: this.step, total: worth.value, items: worth.items, unpriced: worth.unpriced, share: split.share || 0, cut: split.fee ? { name: run.host.name, pct: split.pct, n: split.fee } : null,
+      id: this.id, step: this.step, total: worth.value, items: worth.items, unpriced: worth.unpriced, given: true, share: split.share || 0, cut: split.fee ? { name: run.host.name, pct: split.pct, n: split.fee } : null,
       turn: this.step === 'take' ? run.turn && { key: run.turn.key || '', name: run.turn.name || '', done: !!run.turn.done } : null, runner: this.runner() ? { key: this.runner(), name: (run.members[this.runner()] || {}).name || '' } : null, leader: this.leader(), ...this.leadState(), hostName: this.me, leadSwitch: true, oneByOne: !!run.oneByOne, noTurns: !!run.noTurns, closing: !!this.closing, canPass: this.step === 'take' && !this.closing && !!(run.turn && run.turn.key && !run.noTurns && this.after(run.turn.key)), canLock: this.step === 'scan' && this.counted().length > 0,
       ...(this.step === 'done' && settle ? { each: settle.share } : {}), rest: this.step === 'done' && settle && settle.rest ? { n: settle.rest, keeper: settle.keeper || '' } : null,
       lastDone: Object.keys(run.members).reduce((a, k) => (run.members[k].ready || 0) > (a ? run.members[a].ready : 0) ? k : a, ''),
       upNext: this.step === 'take' && run.turn && run.turn.key && !run.noTurns ? this.next(run.turn.key).key || '' : '', turnAt: (this.step === 'take' && run.turn && run.turn.at) || 0,
       people: this.inRow(t.rows).map(r => ({ key: r.key, name: r.name, share: r.share, items: r.items, value: r.value, ready: !!(run.members[r.key] || {}).ready, left: !!(run.members[r.key] || {}).left, exact: r.key === L.key(this.me) || this.covered(r.key) })),
       takes: t.latest.slice(0, 200).map(x => ({ key: x.key, by: L.key(x.by), id: x.id, name: x.name, n: x.n, value: x.value, ts: x.ts, sure: !!((run.takes || {})[x.key] || {}).sure, hand: !!((run.takes || {})[x.key] || {}).hand })), loose: t.loose.filter(x => this.unnamed().includes(x.key)).map(x => ({ key: x.key, id: x.id, name: x.name, n: x.n, value: x.value, gap: !!((run.takes || {})[x.key] || {}).gap, among: this.among((run.takes || {})[x.key]), was: (run.members[((run.takes || {})[x.key] || {}).was] || {}).name || '' })),
-      left: going ? this.rows(this.nowIn()).slice(0, 200) : [], pay: this.step === 'done' && settle ? settle.pay.map(p => ({ id: p.id, from: p.from, to: p.to, n: p.n, done: !!p.done })) : []
+      left: going ? this.rows(this.nowIn(), this.merged(Object.keys(this.left), 'nowMix')).slice(0, 200) : [], pay: this.step === 'done' && settle ? settle.pay.map(p => ({ id: p.id, from: p.from, to: p.to, n: p.n, done: !!p.done })) : []
     };
   }
   view() {
@@ -716,7 +768,7 @@ case 'control': this.askLead(L.key(this.me), a.key || L.key(this.me)); break;
     /* a chest that is not in yet: what the game says now, not the price of an older split */
     const told = (c, k, x) => { const w = ((c.worth || {})[x.id] || 0) * x.n; return this.left[k] || this.paid() && this.fixed[x.id] ? x.value || w : w || x.value; };
     return {
-      ...s, scan: this.scanning(), bare: this.bare || '', pot: this.step === 'scan' ? this.rows(this.pot()).slice(0, 200) : [], early: this.step === 'scan' && this.counted().some(k => { const c = this.chests[k], b = this.begun(c); return Object.keys(b).some(id => b[id] > (c.items[id] || 0)); }), undo: this.undoable(), away: Object.keys(this.run.takes || {}).filter(k => { const x = this.run.takes[k]; return x.lost && !x.by; }).map(k => { const x = this.run.takes[k]; return { key: k, by: '', id: x.id, name: this.nameOf(x.id), n: x.n, value: this.price(x.id) * x.n, was: (run.members[x.was] || {}).name || '' }; }), inChests: this.rowsWorth(this.lootIn()), last: !!run.last, oneByOne: !!run.oneByOne, added: this.rows(this.added()), much: this.much(s), still: this.still(s), gameMe: this.gameMe || '', leadLeft: this.leadLeft(), otherParty: (this.step === 'take' || this.step === 'done') && !run.guest && this.partyNow.length > 0 && !this.meets(this.partyNow, this.sharers().map(k => run.members[k].name)), gameLead: this.gameLead && L.key(this.gameLead) !== s.leader.key && this.gameLead !== run.leadFor && (run.members[L.key(this.gameLead)] || {}).status === 'in' ? { key: L.key(this.gameLead), name: this.gameLead } : null, iLead: !!this.gameLead && L.key(this.gameLead) === L.key(this.me), me: this.me, meKey: L.key(this.me), noTurns: !!this.run.noTurns, asks: Object.keys(this.run.members).filter(k => this.run.members[k].status === 'ask').map(k => ({ key: k, name: this.run.members[k].name })),
+      ...s, scan: this.scanning(), bare: this.bare || '', pot: this.step === 'scan' ? this.rows(this.pot()).slice(0, 200) : [], early: this.step === 'scan' && this.counted().some(k => { const c = this.chests[k], b = this.begun(c); return Object.keys(b).some(id => b[id] > (c.items[id] || 0)); }), undo: this.undoable(), away: Object.keys(this.run.takes || {}).filter(k => { const x = this.run.takes[k]; return x.lost && !x.by; }).map(k => { const x = this.run.takes[k]; return { key: k, by: '', id: x.id, name: this.nameOf(x.id), n: x.n, value: L.worthOf(x, { [x.id]: this.price(x.id) }), was: (run.members[x.was] || {}).name || '' }; }), inChests: this.rowsWorth(this.lootIn(), this.merged(Object.keys(this.left), 'nowMix')), last: !!run.last, oneByOne: !!run.oneByOne, added: this.rows(this.added()), much: this.much(s), still: this.still(s), gameMe: this.gameMe || '', leadLeft: this.leadLeft(), otherParty: (this.step === 'take' || this.step === 'done') && !run.guest && this.partyNow.length > 0 && !this.meets(this.partyNow, this.sharers().map(k => run.members[k].name)), gameLead: this.gameLead && L.key(this.gameLead) !== s.leader.key && this.gameLead !== run.leadFor && (run.members[L.key(this.gameLead)] || {}).status === 'in' ? { key: L.key(this.gameLead), name: this.gameLead } : null, iLead: !!this.gameLead && L.key(this.gameLead) === L.key(this.me), me: this.me, meKey: L.key(this.me), noTurns: !!this.run.noTurns, asks: Object.keys(this.run.members).filter(k => this.run.members[k].status === 'ask').map(k => ({ key: k, name: this.run.members[k].name })),
       programs: Object.fromEntries(Object.keys(this.reports).filter(k => k !== L.key(this.me)).map(k => [k, { on: this.reports[k].on, opened: this.reports[k].opened, short: (this.short || {})[k] || 0 }])), chestCount: Object.keys(this.left).length,
       synced: this.list.whole || this.list.ids.size > 1, whole: this.list.whole, unseen: this.list.unnamed(), maybeMore: this.maybeMore(), leftParty: this.leftParty(), partyOver: this.ended && this.leftParty().length > 0, allInGame: this.allInGame(), emptied: !!run.emptied, around: this.step === 'party' || this.step === 'take' ? this.around() : [], partySize: this.partyNow.length + 1, host: run.host || null,
       chests: Object.keys(this.chests).map(k => { const c = this.chests[k], items = this.rows(this.calm && !this.left[k] && !c.unread && k === ask[0] ? this.begun(c) : c.items);   /* what a yes counts, also what was taken since */ return { key: k, name: c.name || 'Chest ' + c.no, named: !!c.name, counts: c.counts, away: !!c.away, dropped: !!c.dropped, whose: /@ISLAND@/.test(c.place || '') ? 'island' : c.name === 'Bank' ? 'bank' : '', in: !!this.left[k], next: k === ask[0], asks: ask.includes(k), unread: c.unread, value: items.reduce((a, x) => a + told(c, k, x), 0), n: items.reduce((a, x) => a + x.n, 0), ...(k === ask[0] ? { things: items.map(x => ({ id: x.id, name: x.name, n: x.n, value: told(c, k, x) })) } : {}) }; }),
@@ -728,17 +780,19 @@ case 'control': this.askLead(L.key(this.me), a.key || L.key(this.me)); break;
       lastParty: this.lastParty.filter(not).filter(kept), partyNow: this.run.guest ? [] : this.partyNow.filter(not).filter(kept), near: { sure: !!this.near.sure, who: this.others().filter(o => this.near.sees(o.key, L.key)).map(o => o.name) },
       watch: [...this.reader.open.keys()].reverse().filter(k => this.left[k]).map(k => this.chests[k] ? this.chests[k].name || 'Chest ' + this.chests[k].no : '')[0] || '',
       closing: !!this.closing, without: this.others().filter(o => !this.has(o.key)).map(o => o.key),
+      shut: this.before_().map(k => (this.chests[k] || {}).name || 'Chest ' + (this.chests[k] || {}).no),
+      look: this.step === 'take' && this.look ? { key: this.look.key, name: this.look.name, at: this.look.at, chests: this.look.chests.map(k => (this.chests[k] || {}).name || 'Chest ' + (this.chests[k] || {}).no) } : null,
       openAgain: (this.step === 'done' ? this.paid() ? [] : this.late : [...new Set(this.unopened.concat(Object.keys(this.gap), Object.keys(this.again).filter(k => this.again[k])))]).map(k => { const c = this.chests[k] || {}; return c.name || 'Chest ' + c.no; }),
       settle: settle && { share: settle.share, rest: settle.rest, ask: settle.ask, loose: settle.loose, keeper: settle.keeper, rows: settle.rows, pay: settle.pay }, /* for party chat, each short enough for the game. `lines` is the same in one piece, for a control page from before */ say, lines: { turns: say.turns.join(' '), split: msg, pay: say.pay.join(' ') }
     };
   }
   /* saved after every change, so a restart in the middle of a split loses nothing it had seen */
-  save() { const { id, step, me, chests, run, base, left, readAt, hist, partyNow, gamePrice, fixed, lockedAt, reports, gap, never, lastParty, before, more, here, gameLead, partyOf, outFor, partyAt, asking, late, shelf, since, closing } = this; return { v: 1, swapped: !!this.swapped, since, closing: !!closing, undos: (this.undos || []).slice(-10), asking, late, shelf, gone: [...this.gone], ended: this.ended, gameLead, partyOf, outFor, partyAt, out: [...this.out], list: this.list.keep(), at: this.now(), id, step, me, chests, run, base, left, readAt, hist, partyNow, gamePrice, fixed, lockedAt, reports, gap, never, lastParty, before, more, here, paidFor: this.paidFor, applied: [...this.applied] }; }
+  save() { const { id, step, me, chests, run, base, left, readAt, hist, partyNow, gamePrice, fixed, look, lockedAt, reports, gap, never, lastParty, before, more, here, gameLead, partyOf, outFor, partyAt, asking, late, shelf, since, closing } = this; return { v: 1, swapped: !!this.swapped, since, closing: !!closing, undos: (this.undos || []).slice(-10), asking, late, shelf, gone: [...this.gone], ended: this.ended, gameLead, partyOf, outFor, partyAt, out: [...this.out], list: this.list.keep(), at: this.now(), id, step, me, chests, run, base, left, readAt, hist, partyNow, gamePrice, fixed, look, lockedAt, reports, gap, never, lastParty, before, more, here, paidFor: this.paidFor, applied: [...this.applied] }; }
   load(s) {
     if (!s || s.v !== 1) return; const old = this.now() - s.at > 12 * 3600e3;
     this.me = s.me || ''; this.list.back(s.list);   // up to version 25 a number was kept here that could be the loot message's (301): left behind
     this.never = s.never || this.never; this.lastParty = s.lastParty || this.lastParty; if (old) { this.fresh(); this.shelf = s.shelf || []; if (s.step === 'party' && s.before) this.before = s.before; if (s.step === 'take' || s.step === 'done') this.before = { ...s, before: null, shelf: undefined, at: this.now() - 4 * 3600e3 }; return; }
-    for (const k of ['id', 'step', 'asking', 'chests', 'run', 'base', 'left', 'readAt', 'hist', 'partyNow', 'partyOf', 'outFor', 'partyAt', 'gameLead', 'gamePrice', 'fixed', 'lockedAt', 'reports', 'gap', 'before', 'more', 'here', 'late', 'shelf', 'paidFor', 'since']) if (s[k] !== undefined) this[k] = s[k];
+    for (const k of ['id', 'step', 'asking', 'chests', 'run', 'base', 'left', 'readAt', 'hist', 'partyNow', 'partyOf', 'outFor', 'partyAt', 'gameLead', 'gamePrice', 'fixed', 'look', 'lockedAt', 'reports', 'gap', 'before', 'more', 'here', 'late', 'shelf', 'paidFor', 'since']) if (s[k] !== undefined) this[k] = s[k];
     this.closing = s.closing ? this.now() : 0; this.undos = s.undos || []; this.swapped = !!s.swapped; this.gone = new Set(s.gone || []); this.ended = !!s.ended; this.applied = new Set(s.applied || []); this.out = new Set(Object.keys(this.run.members).filter(k => this.run.members[k].status === 'out' && k !== L.key(this.me)).concat(s.out || [])); this.forgetParty();
     Object.keys(this.chests).forEach(k => { this.reader.kept.add(k); if (this.chests[k].name) this.reader.names.set(k, this.chests[k].name); });
     this.missed();

@@ -8,14 +8,14 @@
    online instead of the one on this PC. Both only answer on this PC until then. */
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
-const { Split } = require('../lib/split'), { REGIONS, follow } = require('../lib/region'), { createGate } = require('../lib/price-gate'), L = require('../lib/loot-core');
+const { Split } = require('../lib/split'), { REGIONS, follow } = require('../lib/region'), L = require('../lib/loot-core');
 const { json, file, body, live } = require('../lib/http'), { HostLink, MemberLink } = require('./link'), { loadItems } = require('./items'), { watched, guard, self } = require('./guard'), update = require('./update'), { Diary } = require('../lib/diary'), { message, mayTalk } = require('../lib/talk');
 
 /* the one-file program keeps its data beside itself; not in AppData, see windows/install.ps1 */
 const HOME = globalThis.LOOT ? path.join(require('os').homedir(), 'LootSplit') : path.join(__dirname, '..', 'data');
 /* The number an update compares goes up by one each time. People see it as 2.0, 2.1 and so on (25 December 2026) */
 const nice = v => v >= 31 ? '2.' + (v - 31) : String(v);
-const START = Date.now(), VERSION = 37, DEMO = process.argv.includes('--demo'), AGAIN = process.argv.includes('--again'), PORT = Number(process.env.PORT) || 4500, PARTY_PORT = Number(process.env.PARTY_PORT) || 4600;
+const START = Date.now(), VERSION = 38, DEMO = process.argv.includes('--demo'), AGAIN = process.argv.includes('--again'), PORT = Number(process.env.PORT) || 4500, PARTY_PORT = Number(process.env.PARTY_PORT) || 4600;
 const DATA = process.env.DATA || path.join(HOME, DEMO ? 'demo' : ''), ONE = globalThis.LOOT, PARTY_PAGE = (process.env.PARTY_PAGE || (ONE && ONE.page) || '').replace(/\/$/, '');
 const NOTICE = 2;   // raise it when the words of the notice change (common/ui.js): then everybody sees it once more
 const OWN = require('./capture').quiet();   // installed with its own listening part: then it listens by itself, without a question from Windows
@@ -50,7 +50,7 @@ async function main() {
   /* every split is kept by itself, with who took what, also when it is stopped or the program falls */
   let past = DEMO ? [] : read('history.json', []), kept = ''; if (!Array.isArray(past)) past = [];
   const keepPast = () => { const e = split.record(), t = e && JSON.stringify(e); if (!e || t === kept) return; kept = t; past = [e, ...past.filter(x => x.id !== e.id)].slice(0, 50); if (!DEMO) write('history.json', past); };
-  let dirty = true, unsaved = false; const asked = new Set();
+  let dirty = true, unsaved = false;
   const split = new Split({ items, changed: () => { dirty = true; unsaved = true; } }); split.load(DEMO ? null : read('split.json', null));
   keepSplit = () => { if (!DEMO) write('split.json', split.save()); }; if (from.fell) console.log('Back after it fell, on step ' + split.step);
   split.own.back(from.own);
@@ -63,17 +63,9 @@ async function main() {
   split.say = (t, k) => console.log(t + (k ? ' ' + (diary.know(k) || 'somebody') : ''));
   /* what was pressed, and where: a log that only shows what changed can't tell a press from something the game did (24 December 2026) */
   const pressed = (a, by) => { if (a.do === 'me') return; const x = [a.key, a.to, a.name].filter(v => typeof v === 'string' && v && v !== '-').map(v => diary.know(L.key(v)) || 'somebody'); console.log('Pressed in ' + by + ': ' + String(a.do).slice(0, 20) + (a.chest && a.chest !== '*' ? ', ' + diary.chest(a.chest) : a.chest ? ', all that wait' : '') + (x.length ? ', ' + x.join(' to ') : '') + (typeof a.on === 'boolean' ? a.on ? ', on' : ', off' : '')); };
-  const feed = { onEvent: (c, p) => split.event(c, p), onRequest: (o, p) => split.request(o, p), onZone: z => split.zone(z), onGap: () => split.missed(), onMe: (n, id) => { split.self(id, n); const was = split.me; if (split.heardMe(n, host.on || member.on)) { if (split.me !== was) console.log('Character: from the game' + (!was ? '' : was.toLowerCase() === split.me.toLowerCase() ? ', the same one with other capitals' : ', another one than before')); dirty = true; } }, onRegion: follow({ get: () => set.region, busy: () => split.step !== 'party', picked: () => !!set.picked, set: r => { console.log('Server: ' + REGIONS[r].name + ', from the game' + (set.region ? ' (was ' + (REGIONS[set.region] || { name: set.region }).name + ')' : '')); set.region = r; if (!DEMO) write('settings.json', set); asked.clear(); split.otherServer(); dirty = true; } }), state: game };
+  const feed = { onEvent: (c, p) => split.event(c, p), onRequest: (o, p) => split.request(o, p), onZone: z => split.zone(z), onGap: () => split.missed(), onMe: (n, id) => { split.self(id, n); const was = split.me; if (split.heardMe(n, host.on || member.on)) { if (split.me !== was) console.log('Character: from the game' + (!was ? '' : was.toLowerCase() === split.me.toLowerCase() ? ', the same one with other capitals' : ', another one than before')); dirty = true; } }, onRegion: follow({ get: () => set.region, busy: () => split.step !== 'party', picked: () => !!set.picked, heard: r => { if (r === (game.server || '')) return; game.server = r; dirty = true; if (r) console.log('Server: the game says ' + REGIONS[r].name + ', and ' + (set.picked ? 'another one is picked by hand' : 'a split is open')); }, set: r => { console.log('Server: ' + REGIONS[r].name + ', from the game' + (set.region ? ' (was ' + (REGIONS[set.region] || { name: set.region }).name + ')' : '')); set.region = r; if (!DEMO) write('settings.json', set); dirty = true; } }), state: game };
   if (DEMO) require('./demo').start({ split, host, items, feed, partyPage: host.base }); 
   const ears = DEMO ? null : require('./capture').start(feed, { dir: DATA, again: from.ears,   /* asks Windows only once this copy has the port: a second one just opens the window */ changed: () => { dirty = true; } });
-
-  /* prices: the game's own value first; only what it gave none for is looked up, for the server they play on */
-  const gate = createGate({ request: async (url, o) => { const r = await fetch(url, { signal: AbortSignal.timeout(o.timeout) }); return { status: r.status, headers: Object.fromEntries(r.headers), body: await r.json().catch(() => null) }; } });
-  async function prices() {
-    if (DEMO || !set.region || gate.until() || split.step === 'party') return;
-    const ids = split.unpriced().filter(id => !asked.has(id)).slice(0, 80); if (!ids.length) return; ids.forEach(i => asked.add(i)); const where = set.region;
-    try { const got = await L.prices(ids, u => gate.ask(u), where); if (where === set.region) split.prices(got); } catch (e) { ids.forEach(i => asked.delete(i)); }
-  }
 
   /* looked for when it starts and a few times a day, unless switched off. No answer is no problem: then there is no news */
   const quiet = () => (split.step === 'party' || split.step === 'done') && !member.on;
@@ -113,7 +105,7 @@ async function main() {
     if (stage.show === null) { set.onstream = show; return; }   // no split now: how the next one starts
     const w = stage.want = { show, id: Date.now() }; setTimeout(() => { if (stage.want === w) { stage.want = null; dirty = true; } }, 6000).unref();
   }
-  const outside = () => ({ stream: { begin: begins(), want: stage.want }, v: 1, version: VERSION, sound: set.sound !== false, hears: Date.now() - game.heard < 60e3, need: !!game.need, problem: game.problem, links: links(), pricesAt: split.unpriced().length ? gate.until() : 0, split: member.on ? null : split.view(), run: member.on ? null : split.result().run }), others = new Set(); let lastOut = '';
+  const outside = () => ({ stream: { begin: begins(), want: stage.want }, v: 1, version: VERSION, region: set.region, picked: !!set.picked, other: game.server && game.server !== set.region ? game.server : '', sound: set.sound !== false, hears: Date.now() - game.heard < 60e3, need: !!game.need, problem: game.problem, links: links(), pricesAt: 0, split: member.on ? null : split.view(), run: member.on ? null : split.result().run }), others = new Set(); let lastOut = '';
   const pages = new Set(), overlays = new Set();
   /* HOST OR JOIN: asked when the program is opened, and when its window comes back after a while. Never in the middle of
      something: an open split or party page, or a split somebody joined, says enough */
@@ -123,8 +115,8 @@ async function main() {
   const chatNow = () => member.on ? { ...member.chat, me: member.state ? member.state.you : '' } : host.on ? { ...host.chat, on: host.talk, me: 'host:', mine: true } : null, talked = [];
   function view() {
     return {
-      links: links(), pricesAt: split.unpriced().length ? gate.until() : 0,
-      choose: asks(), version: VERSION, shown: nice(VERSION), start: START, demo: DEMO, notice: !DEMO && set.notice !== NOTICE, copy: process.env.LOOT_SPLIT_TRY === '1', region: set.region, picked: !!set.picked, tips: set.tips !== false, sound: set.sound, regions: Object.fromEntries(Object.entries(REGIONS).map(([k, r]) => [k, r.name])), past: past.filter(e => e.id !== split.id || split.step === 'party').slice(0, 20), stream: air(), overlay: { on: shown(), url: `http://127.0.0.1:${PORT}/overlay` },
+      links: links(), pricesAt: 0,
+      choose: asks(), version: VERSION, shown: nice(VERSION), start: START, demo: DEMO, notice: !DEMO && set.notice !== NOTICE, copy: process.env.LOOT_SPLIT_TRY === '1', region: set.region, picked: !!set.picked, other: game.server && game.server !== set.region ? game.server : '', tips: set.tips !== false, sound: set.sound, regions: Object.fromEntries(Object.entries(REGIONS).map(([k, r]) => [k, r.name])), past: past.filter(e => e.id !== split.id || split.step === 'party').slice(0, 20), stream: air(), overlay: { on: shown(), url: `http://127.0.0.1:${PORT}/overlay` },
       game: { ok: Date.now() - game.heard < 60e3, problem: game.problem, need: !!game.need, quiet: OWN }, split: split.view(),
       news: { can: !!script, on: set.news !== false, version: up.news ? up.news.version : 0, shown: up.news ? nice(up.news.version) : '', notes: up.news ? up.news.notes : [], byHand: !!(up.news && up.news.byHand), bad: !!up.news && set.bad === up.news.version, may: quiet(), busy: up.busy, problem: up.problem, looked: up.knows, done: up.done, undone: up.undone, undoneShown: up.undone ? nice(up.undone) : '' },
       chat: chatNow(), party: { on: host.on, url: host.url(), invite: host.invite(), code: host.code, locked: host.locked, problem: host.problem, viewers: host.viewers, online: !!PARTY_PAGE, oldPage },
@@ -160,7 +152,7 @@ async function main() {
     console.log('Party page: closed, because this is another party'); oldPage = true; pageFor = []; host.close().catch(e => console.warn('Party page:', e.message)).finally(() => { dirty = true; });
   };
   let beats = 0; let ran = 0; const due = (link, step, led) => !/^https:/.test(link) || Date.now() - ran < 10e3 || beats % ({ take: 1, scan: 2 }[step] || (led ? 2 : 4)) === 0;   // led: somebody on the party page has the leader's buttons, and what they press should not take long
-  setInterval(() => { beats++; pageParty(); if (split.gameMe && split.step === 'party' && !host.on && !member.on && split.heardMe(split.gameMe)) dirty = true; if (host.on && due(PARTY_PAGE, split.step, split.runner())) syncHost().catch(e => console.warn('Party page:', e.message)); if (member.on && due(member.url, ((member.state || {}).split || {}).step)) member.sync(split.own, Date.now() - game.heard > 60e3).then(() => { dirty = true; }); prices(); tell(); }, 1000);
+  setInterval(() => { beats++; pageParty(); if (split.gameMe && split.step === 'party' && !host.on && !member.on && split.heardMe(split.gameMe)) dirty = true; if (host.on && due(PARTY_PAGE, split.step, split.runner())) syncHost().catch(e => console.warn('Party page:', e.message)); if (member.on && due(member.url, ((member.state || {}).split || {}).step)) member.sync(split.own, Date.now() - game.heard > 60e3).then(() => { dirty = true; }); tell(); }, 1000);
   setInterval(() => { if (unsaved && !DEMO) { unsaved = false; write('split.json', split.save()); keepPast(); } }, 2000);
 
   const own = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
@@ -229,7 +221,7 @@ async function main() {
       else if (p === '/note') { if (!from || notes++ > 40) return json(res, 200, {}); console.warn('Its window: ' + String(b.text || '').replace(/\s+/g, ' ').slice(0, 300)); }
       else if (p === '/stream') { stage.at = Date.now(); stage.show = typeof b.show === 'boolean' ? b.show : null; if (b.party) split.told(b.party, b.whole === true); if (stage.want && b.got === stage.want.id) stage.want = null; }
       else if (p === '/role') { role = b.role === 'host' ? 'host' : ''; }
-      else if (p === '/set') { if (b.sample === true) { sampleTill = Date.now() + 10e3; setTimeout(() => { dirty = true; }, 10100).unref(); } if (typeof b.overlay === 'boolean') onStream(b.overlay); if (typeof b.streamer === 'boolean') { if (!b.streamer) { if (set.streamer !== false) set.wasOverlay = !!set.overlay; set.overlay = false; if (seen()) onStream(false); } else if (set.wasOverlay) { set.overlay = true; set.wasOverlay = false; }   /* off and on again: its own overlay is as it was */ set.streamer = b.streamer; } if (b.notice === true) { set.notice = NOTICE; if ((set.listen || OWN) && ears && game.need) ears.listen(); } if (typeof b.tips === 'boolean') set.tips = b.tips; if (typeof b.sound === 'boolean') set.sound = b.sound; if (typeof b.news === 'boolean') { set.news = b.news; if (b.news) news(); else up.news = null; } if (b.region === 'auto') { set.picked = false; console.log('Server: follows the game'); } else if (typeof b.region === 'string' && Object.hasOwn(REGIONS, b.region)) { if (set.region !== b.region) { asked.clear(); split.otherServer(); } set.region = b.region; set.picked = true; console.log('Server: ' + REGIONS[b.region].name + ', picked by hand'); } if (b.listen && ears && set.notice === NOTICE) { set.listen = true; ears.listen(); } write('settings.json', set); }
+      else if (p === '/set') { if (b.sample === true) { sampleTill = Date.now() + 10e3; setTimeout(() => { dirty = true; }, 10100).unref(); } if (typeof b.overlay === 'boolean') onStream(b.overlay); if (typeof b.streamer === 'boolean') { if (!b.streamer) { if (set.streamer !== false) set.wasOverlay = !!set.overlay; set.overlay = false; if (seen()) onStream(false); } else if (set.wasOverlay) { set.overlay = true; set.wasOverlay = false; }   /* off and on again: its own overlay is as it was */ set.streamer = b.streamer; } if (b.notice === true) { set.notice = NOTICE; if ((set.listen || OWN) && ears && game.need) ears.listen(); } if (typeof b.tips === 'boolean') set.tips = b.tips; if (typeof b.sound === 'boolean') set.sound = b.sound; if (typeof b.news === 'boolean') { set.news = b.news; if (b.news) news(); else up.news = null; } if (b.region === 'auto') { set.picked = false; console.log('Server: follows the game'); if (game.server && game.server !== set.region) { set.region = game.server; } game.server = ''; } else if (typeof b.region === 'string' && Object.hasOwn(REGIONS, b.region)) { if (set.region !== b.region) { } if (game.server === b.region) game.server = ''; set.region = b.region; set.picked = true; console.log('Server: ' + REGIONS[b.region].name + ', picked by hand'); } if (b.listen && ears && set.notice === NOTICE) { set.listen = true; ears.listen(); } write('settings.json', set); }
       else return json(res, 404, { error: 'Not found.' });
       dirty = false; tell(); json(res, 200, {});
     } catch (e) { if (!e.status || e.status === 409) console.log('Said on screen: ' + e.message); if (!res.headersSent) json(res, e.status || 400, { error: e.message }); }

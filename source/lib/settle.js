@@ -11,7 +11,7 @@ const window = { lootCore: require('./loot-core') };
     function row(k, name) { return rows[k] || (rows[k] = { key: k, name: name, due: 0, got: 0 }); }
     Object.keys(s.people || {}).forEach(function (k) { row(k, s.people[k].name); });
     Object.keys(run.takes || {}).forEach(function (x) {
-      var t = run.takes[x]; if (!t) return; var n = Number(t.n) || 1, v = (Number(price[t.id]) || 0) * n; taken += v; if (!v) o.unpriced += n;
+      var t = run.takes[x]; if (!t) return; var n = Number(t.n) || 1, v = L.worthOf(t, price); taken += v; if (!v) o.unpriced += n;
       if (!t.by) { if (run.lost || t.lost) out += v; else o.loose += v; return; }   // lost: nobody knows who took it, so nobody shares it
       var k = L.key(t.by); row(k, (m[k] && m[k].name) || t.by).got += v;   // also somebody without a share, or who has left
     });

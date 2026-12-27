@@ -8,14 +8,15 @@ const regionOf = ip => Object.keys(REGIONS).find(k => [REGIONS[k].net, REGIONS[k
    talked to another server it jumped there and back. Now another server has to be
    the only one that sends or gets real game messages, MANY of them over LONG, before it counts. One message
    from the known server starts that over. Never during a split, because the prices depend on it (`busy`), and
-   never when it was picked by hand (`picked`). What was not known yet may be filled in at any time. */
+   never when it was picked by hand (`picked`). What was not known yet may be filled in at any time.
+   Where it may not follow, it is still said (`heard`), so nobody splits with another server's prices without knowing it (27 December 2026). */
 const MANY = 20, LONG = 5e3;
-function follow({ get, set, busy = () => false, picked = () => false, now = Date.now }) {
+function follow({ get, set, busy = () => false, picked = () => false, heard = () => {}, now = Date.now }) {
   let other = '', n = 0, since = 0;
   return k => {
-    const known = get(); if (!Object.hasOwn(REGIONS, k)) return; if (k === known) { other = ''; return; }
+    const known = get(); if (!Object.hasOwn(REGIONS, k)) return; if (k === known) { other = ''; heard(''); return; }
     if (other !== k) { other = k; n = 0; since = now(); } n++;
-    if (n < MANY || now() - since < LONG || picked() || (known && busy())) return; other = ''; set(k);
+    if (n < MANY || now() - since < LONG) return; if (known && (picked() || busy())) return heard(k); other = ''; heard(''); set(k);
   };
 }
 module.exports = { REGIONS, regionOf, follow };

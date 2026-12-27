@@ -129,7 +129,7 @@ class ChestReader {
     ids.forEach((id, i) => {
       const at = slots.indexOf(id), x = id ? this.items.get(id) : null; if (at < 0 || !x) return;
       const n = Math.min(x.n, (!one && p[5] && Number(p[5][i])) || x.n);
-      list.push({ index: x.index, n });
+      list.push(x.v ? { index: x.index, n, v: x.v } : { index: x.index, n });
       if (n < x.n) this.items.set(id, { ...x, n: x.n - n }); else slots[at] = 0;
     });
     return list.length ? { from, to, list } : null;
@@ -216,11 +216,11 @@ function logShape(v, isParty) {
 /* One loot split as it is kept in the history: who was in it, and what each took, the same
    item counted together. null when nobody has taken anything: then there is nothing to keep. */
 function historyEntry(run, at, key) {
-  const takes = Object.values((run && run.takes) || {}).filter(Boolean), price = run.prices || {}, people = {}, s = run.split; if (!takes.length) return null;
+  const { worthOf } = require('./loot-core'), takes = Object.values((run && run.takes) || {}).filter(Boolean), price = run.prices || {}, people = {}, s = run.split; if (!takes.length) return null;
   Object.keys(run.members || {}).forEach(k => { const m = run.members[k]; if (m.status === 'in' && m.share !== false) people[k] = { name: m.name || k, value: 0, items: [] }; });
   let to = 0;
   takes.sort((a, b) => a.ts - b.ts).forEach(t => {
-    const k = t.by ? key(t.by) : '_', p = people[k] || (people[k] = { name: t.by || '', value: 0, items: [] }), n = Number(t.n) || 1, v = (Number(price[t.id]) || 0) * n;
+    const k = t.by ? key(t.by) : '_', p = people[k] || (people[k] = { name: t.by || '', value: 0, items: [] }), n = Number(t.n) || 1, v = worthOf(t, price);
     let x = p.items.find(i => i.id === t.id); if (!x) p.items.push(x = { id: t.id, name: t.name || t.id, n: 0, value: 0 });
     x.n += n; x.value += v; p.value += v; to = Math.max(to, t.ts || 0);
   });

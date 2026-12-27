@@ -8,7 +8,7 @@ It's free, and your party needs nothing but a link.
 | Windows 10 and 11 | Mac (macOS 13.5 or newer) |
 |:---:|:---:|
 | **[⬇ Download for Windows](https://github.com/snurrgos/loot-split/raw/main/LootSplit-Setup.exe)** | **[⬇ Download for Mac](https://github.com/snurrgos/loot-split/raw/main/LootSplit.pkg)** |
-| version 2.6, 25 MB | version 2.6, 82 MB |
+| version 2.7, 25 MB | version 2.7, 82 MB |
 | [How to install it](docs/windows.md) | [How to install it](docs/mac.md) |
 
 Windows or your Mac will warn you the first time, because Loot Split has no paid signature. The install pages show what to press.
@@ -16,7 +16,7 @@ Windows or your Mac will warn you the first time, because Loot Split has no paid
 > 🚧 **Under construction.** Loot Split is new and still being tested, so look at the numbers before anybody pays.
 > **Feedback is very welcome**, also when everything worked: [tell us how it went](https://github.com/snurrgos/loot-split/issues/new) (you need a free GitHub account).
 >
-> **What is tested:** version 2.6 has only been tried with a made-up game so far. It is version 2.5 with small changes, and
+> **What is tested:** version 2.7 has only been tried with a made-up game so far. It is version 2.5 with small changes, and
 > 2.5 has been in one short real split, on Windows with four people. Not tested yet: a long split, uninstalling on a Mac, and Intel Macs.
 
 > ⚠️ **Use it at your own risk.** Loot Split reads the game's network traffic, which Albion Online's terms may not allow, and that could affect your account.

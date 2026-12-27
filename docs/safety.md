@@ -11,7 +11,7 @@ messages on your own computer and does the sums. It works the same on Windows an
 
 1. **It listens.** A small part picks out only the messages between your computer and Albion's own servers. Everything else is left alone.
 2. **It reads the chests.** Open a loot chest, and Loot Split sees every item in it, how many there are and the value the game gives them.
-   If the game has no value for an item, it looks up a market price.
+   If the game has no value for an item, it counts as 0, and the program says so.
 3. **It works out the shares.** The value of all chests together, divided by everybody who shares. With 6,000,000 silver of loot and
    4 people, everybody may take 1,500,000.
 4. **It counts who takes what.** Somebody who has Loot Split too gets their own takes counted by their own program. For the others you can take
@@ -26,7 +26,7 @@ something, it asks.
 ## What it does and does not do
 
 - It only reads what the game sends to your own PC or Mac. It sends nothing to the game and changes nothing in it.
-- It asks albion-online-data.com for prices and albiononline.com for item pictures. Only item names go there.
+- It asks albiononline.com for item pictures. Only item names go there. The value of an item is the one your own game shows, never from the market.
 - It asks this page if there is a new version. Nothing about you goes along, you can switch it off, and only news
   that is signed by its maker counts.
 - Your splits stay on your PC or Mac. Only while you open a party page, or join one, does that split also go over the internet to
@@ -39,9 +39,9 @@ These numbers show that you have the same file as the one on this page.
 
 On Windows, in PowerShell: `Get-FileHash .\LootSplit-Setup.exe`. It should say:
 
-- LootSplit-Setup.exe, version 2.6: `61c8bee98b8065f69c352ca776fdbee6141fc1e75cd41c7f932e1e9596a6a255`
+- LootSplit-Setup.exe, version 2.7: `04e30760c4d9e889651312777aac616c6c92cc17b8f3df89bc4f70cbd8d80d55`
 - LootSplit.zip, version 22: `089d9032031a936d1b0eeecda8582d6690afbd01d3ee4edea06144feb53f8d2d`
 
 On a Mac, in Terminal: `shasum -a 256 ~/Downloads/LootSplit.pkg`. It should say:
 
-- LootSplit.pkg, version 2.6: `d12eab247d7f8f6f3b957f68668b4ac014459d7a86f1b61433bc12acf4f9a5b3`
+- LootSplit.pkg, version 2.7: `4493eaee8b0e68000b3fc424f412621fe5a86d1b23dd5c1f33f607bafae685da`
