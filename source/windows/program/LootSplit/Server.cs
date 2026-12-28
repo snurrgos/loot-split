@@ -57,10 +57,18 @@ namespace LootSplit
         public static async Task Quit(string why = "quit", string by = "")
         {
             string key = ""; try { key = File.ReadAllText(Path.Combine(Data, "key.txt")).Trim(); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-            using var ask = new HttpRequestMessage(HttpMethod.Post, Page + "quit") { Content = new StringContent("{\"why\":\"" + why + "\",\"by\":\"" + by + "\"}", Encoding.UTF8, "application/json") };
-            ask.Headers.TryAddWithoutValidation("X-Loot-Split-Key", key);
-            try { using (await Http.SendAsync(ask).ConfigureAwait(false)) { } } catch (HttpRequestException) { } catch (TaskCanceledException) { }
-            for (int i = 0; i < 40 && await Answers().ConfigureAwait(false); i++) await Task.Delay(250).ConfigureAwait(false);
+            /* asked again while it still answers: one question can get lost, for example right after the PC slept */
+            int missed = 0; for (int i = 0; i < 40; i++)
+            {
+                if (i % 8 == 0)
+                {
+                    using var ask = new HttpRequestMessage(HttpMethod.Post, Page + "quit") { Content = new StringContent("{\"why\":\"" + why + "\",\"by\":\"" + by + "\"}", Encoding.UTF8, "application/json") };
+                    ask.Headers.TryAddWithoutValidation("X-Loot-Split-Key", key);
+                    try { using (await Http.SendAsync(ask).ConfigureAwait(false)) { } } catch (HttpRequestException) { } catch (TaskCanceledException) { }
+                }
+                missed = await Answers().ConfigureAwait(false) ? 0 : missed + 1; if (missed == 3) return;   // one missing answer does not mean that it is gone
+                await Task.Delay(250).ConfigureAwait(false);
+            }
         }
 
         /// <summary>

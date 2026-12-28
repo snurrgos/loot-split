@@ -90,12 +90,14 @@ class Reader {
     let lo = 0, hi = 0, shift = 0;
     while (shift < 70) {
       const b = this.readByte();
-      if (shift < 32)      lo |= (b & 0x7F) << shift;
+      /* The fifth group (shift 28) sits on both sides of bit 32: 4 bits below, 3 above. Until 28 December 2026 those 3 were
+         lost, so every number from 2^31 on came out too small: a thing worth 230,614 silver was read as 15,866 */
+      if (shift < 32)      { lo |= (b & 0x7F) << shift; if (shift > 25) hi |= (b & 0x7F) >>> (32 - shift); }
       else if (shift < 64) hi |= (b & 0x7F) << (shift - 32);
       shift += 7;
       if ((b & 0x80) === 0) break;
     }
-    return (hi * 4294967296) + (lo >>> 0);
+    return ((hi >>> 0) * 4294967296) + (lo >>> 0);
   }
   readCompressedInt64() {
     const v = this.readCompressedUInt64();
@@ -437,4 +439,4 @@ class PhotonParser {
   }
 }
 
-module.exports = { PhotonParser };
+module.exports = { PhotonParser, Reader };

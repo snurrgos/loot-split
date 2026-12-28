@@ -88,9 +88,10 @@ namespace LootSplit
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            if (!ending && e.CloseReason == CloseReason.UserClosing && silent < 2)
+            if (!ending && e.CloseReason == CloseReason.UserClosing)
             {
-                e.Cancel = true; Post(async () => await AskToClose());
+                /* silent: the service did not answer lately. It can still be running, so it is told to stop too. Until 2.7 only the window went then */
+                bool quiet = silent >= 2; e.Cancel = true; Post(async () => { if (quiet) await End(by: "window"); else await AskToClose(); });
             }
             base.OnFormClosing(e);
         }

@@ -39,9 +39,9 @@ These numbers show that you have the same file as the one on this page.
 
 On Windows, in PowerShell: `Get-FileHash .\LootSplit-Setup.exe`. It should say:
 
-- LootSplit-Setup.exe, version 2.7: `04e30760c4d9e889651312777aac616c6c92cc17b8f3df89bc4f70cbd8d80d55`
+- LootSplit-Setup.exe, version 2.8: `85d349f5debe515c3a4a0775bd48a6d069a157502c5769d9d4f30c5e5ed56cc6`
 - LootSplit.zip, version 22: `089d9032031a936d1b0eeecda8582d6690afbd01d3ee4edea06144feb53f8d2d`
 
 On a Mac, in Terminal: `shasum -a 256 ~/Downloads/LootSplit.pkg`. It should say:
 
-- LootSplit.pkg, version 2.7: `4493eaee8b0e68000b3fc424f412621fe5a86d1b23dd5c1f33f607bafae685da`
+- LootSplit.pkg, version 2.8: `1825856a4f21431a8994b6e5487e9014204dbc2cb6cbc5f42d5f81cd724d52ab`
