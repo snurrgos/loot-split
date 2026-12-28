@@ -54,7 +54,7 @@ class ChestReader {
       if (old && old.index === p[1] && n > old.n) for (const [key, slots] of this.open) if (slots.includes(p[0])) { this.grew.push({ key, index: p[1], n: n - old.n, ts: this.now() }); break; }
       /* 4 is the game's own estimated market value of one, in 1/10000 silver: what the
          inventory shows (checked against tonight's prices 2026-12-21). Gear has its quality in it */
-      const v = Number(p[4]) > 0 ? Math.round(Number(p[4]) / 1e4) : 0;
+      const v = Number.isSafeInteger(p[4]) && p[4] > 0 ? Math.round(p[4] / 1e4) : 0;   // no whole number, or one too large to be read exactly: no value, and that is said
       if (v) { this.vals.delete(p[1]); this.vals.set(p[1], v); if (this.vals.size > 5000) this.vals.delete(this.vals.keys().next().value); }
       this.items.delete(p[0]);   // ids are reused after a zone change: the newest one wins
       this.items.set(p[0], v ? { index: p[1], n, v } : { index: p[1], n });
