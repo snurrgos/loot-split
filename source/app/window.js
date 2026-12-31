@@ -8,4 +8,9 @@ function opener(url, env, exists) {
   return ['rundll32.exe', ['url.dll,FileProtocolHandler', url]];
 }
 function open(url) { if (process.platform !== 'win32') return; const [f, a] = opener(url, process.env, fs.existsSync); spawn(f, a, { detached: true, stdio: 'ignore' }).on('error', e => console.error('Window:', e.message)).unref(); }
-module.exports = { open, opener };
+/* opens the folder with this file marked, so that it can be dragged from there */
+function folderOf(platform, file) {
+  if (platform === 'win32') return ['explorer.exe', ['/select,"' + file + '"'], { windowsVerbatimArguments: true }];
+  return platform === 'darwin' ? ['open', ['-R', file], {}] : ['xdg-open', [path.dirname(file)], {}];
+}
+module.exports = { open, opener, folderOf };

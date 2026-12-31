@@ -8,7 +8,7 @@ It's free, and your party needs nothing but a link.
 | Windows 10 and 11 | Mac (macOS 13.5 or newer) |
 |:---:|:---:|
 | **[⬇ Download for Windows](https://github.com/snurrgos/loot-split/raw/main/LootSplit-Setup.exe)** | **[⬇ Download for Mac](https://github.com/snurrgos/loot-split/raw/main/LootSplit.pkg)** |
-| version 2.9, 25 MB | version 2.9, 82 MB |
+| version 2.11, 25 MB | version 2.11, 82 MB |
 | [How to install it](docs/windows.md) | [How to install it](docs/mac.md) |
 
 Windows or your Mac will warn you the first time, because Loot Split has no paid signature. The install pages show what to press.
@@ -19,8 +19,8 @@ Windows or your Mac will warn you the first time, because Loot Split has no paid
 > ⚠️ **Do you have a version before 2.8? Please update.** Older versions counted any single thing worth more than 214,748 silver
 > far too low. 2.8 counts it with the full value your game shows.
 >
-> **What is tested:** version 2.9 has only been tried with a made-up game so far. It is version 2.5 with small changes, and
-> 2.5 has been in one short real split, on Windows with four people. Not tested yet: a long split, uninstalling on a Mac, and Intel Macs.
+> **What is tested:** version 2.11 has only been tried with a made-up game so far. It is version 2.10 with the picture for
+> streamers added, and 2.10 has been used on Windows in a real game, by the host only. Several people with Loot Split open in the same real split is not tested yet. Not tested yet: dragging the file for streamers into OBS on Windows or a Mac (it works in OBS on Linux), a long split, uninstalling on a Mac, and Intel Macs.
 
 > ⚠️ **Use it at your own risk.** Loot Split reads the game's network traffic, which Albion Online's terms may not allow, and that could affect your account.
 > It is an independent fan project. It is not affiliated with, endorsed by or sponsored by Sandbox Interactive GmbH or Albion Online.
@@ -43,6 +43,7 @@ The pictures show a made-up party, without the item pictures you see in the prog
 ## Read more
 
 - [Together with your party](docs/party.md): the invite link, turns, messages and the party leader
+- [Show the split on your stream](docs/streaming.md): one file you drag into OBS, for streamers
 - [What it reads and sends](docs/safety.md): how it hears the game, what stays with you, and how to check the files
 - [Install, remove and the older version on Windows](docs/windows.md)
 - [Install and remove on a Mac](docs/mac.md)

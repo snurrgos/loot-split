@@ -6,7 +6,7 @@
 @font-face{ font-family:'Cinzel'; font-weight:400 900; src:url('/common/fonts/Cinzel.ttf') format('truetype'); }
 @font-face{ font-family:'Cinzel Decorative'; font-weight:700; src:url('/common/fonts/CinzelDecorative-Bold.ttf') format('truetype'); }
 :root{ color-scheme:normal; }
-#stage{ position:absolute; left:0; top:139px; width:1920px; height:803px; }
+#stage{ position:absolute; left:0; top:calc(139px * var(--z,1)); width:1920px; height:803px; transform:scale(var(--z,1)); transform-origin:0 0; }
 *{ box-sizing:border-box; margin:0; padding:0; }
 html,body{ background:transparent; overflow:hidden; font-family:'Cinzel','Palatino Linotype',Palatino,Georgia,serif; color:#D4DDE6; }
 :root{ --bar:66px; }
@@ -133,3 +133,15 @@ body.over #reveal{ left:996px; top:190px; }
 @keyframes glow{ 25%{ text-shadow:1px 1px 0 #000,0 0 18px #ecd02d; } }
 [hidden]{ display:none !important; }
 @media (prefers-reduced-motion:reduce){ *{ animation:none !important; transition:none !important; } }
+/* an upright picture, 1080 wide: the total on top and people two by two under it */
+.tall #stage{ top:calc(150px * var(--z,1)); width:1080px; height:1700px; }
+body.over.tall #board{ left:40px; top:66px; width:1000px; }
+body.over.tall #head{ width:640px; margin-left:-320px; }
+body.over.tall #total{ font-size:64px; }
+body.over.tall .fig:nth-child(n+3) b{ font-size:32px; }
+body.over.tall .fig:nth-child(n+3) .lbl{ font-size:14px; }
+body.over.tall #cols{ grid-template-columns:490px 490px !important; gap:18px 0; padding-top:200px; }
+body.over.tall .name{ font-size:22px; } body.over.tall .sum b{ font-size:28px; } body.over.tall .sub{ font-size:15px; } body.over.tall .now{ font-size:17px; line-height:24px; }
+body.over.tall #loose{ top:148px; } body.over.tall #more{ right:0; top:172px; }
+.tall #reveal{ top:480px; }
+.tall .dust{ margin-left:-455px; }

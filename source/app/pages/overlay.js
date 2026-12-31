@@ -13,6 +13,10 @@
   }
   var splitAt = 0, L = { short: short }, cols = {}, seen = null, had = {}, hadOf = null, back = {}, runId = null, BIG = 500000,
       looseId = '', hadSplit = false, shownTotal = 0, timer = null, last = null;
+  /* any size: the board is drawn for 1920 wide, or for 1080 wide on an upright picture, and grows or shrinks with the one OBS gives it */
+  var zoom = 1;
+  function fit(){ var tall = innerHeight > innerWidth; document.body.classList.toggle('tall', tall); zoom = innerWidth / (tall ? 1080 : 1920) || 1; document.documentElement.style.setProperty('--z', zoom); }
+  addEventListener('resize', fit); fit();
   function el(tag, c, t){ var e = document.createElement(tag); if (c) e.className = c; if (t) e.textContent = t; return e; }
   function items(n){ return n + (n === 1 ? ' item' : ' items'); }
   function replay(e, c){ e.classList.remove(c); void e.offsetWidth; e.classList.add(c); }
@@ -34,8 +38,8 @@
   }
   function fly(to, from){
     var pic = to.querySelector('i'), src = pic && pic.style.backgroundImage; if (calm || !src || !pic.animate) return;
-    var a = from.getBoundingClientRect(), b = pic.getBoundingClientRect(), e = el('div', 'fly'); e.style.backgroundImage = src; var f = $('fx').getBoundingClientRect(); e.style.left = b.left - f.left + b.width / 2 - 29 + 'px'; e.style.top = b.top - f.top + b.height / 2 - 29 + 'px'; $('fx').appendChild(e);
-    var x = a.left - b.left, y = a.top - b.top;
+    var a = from.getBoundingClientRect(), b = pic.getBoundingClientRect(), e = el('div', 'fly'); e.style.backgroundImage = src; var f = $('fx').getBoundingClientRect(); e.style.left = (b.left - f.left + b.width / 2) / zoom - 29 + 'px'; e.style.top = (b.top - f.top + b.height / 2) / zoom - 29 + 'px'; $('fx').appendChild(e);
+    var x = (a.left - b.left) / zoom, y = (a.top - b.top) / zoom;
     e.animate([{ transform: 'translate(' + x + 'px,' + y + 'px) scale(.5)', opacity: 0 }, { transform: 'translate(' + x * .55 + 'px,' + (y * .55 + 30) + 'px) scale(1.5)', opacity: 1, offset: .45 }, { transform: 'none', opacity: 1 }], { duration: 1100, easing: 'ease-in-out' }).onfinish = function(){ e.remove(); };
     setTimeout(function(){ e.remove(); }, 1500);
   }
@@ -96,5 +100,8 @@
     });
     Object.keys(cols).forEach(function(k){ if (!keep[k]) { cols[k].root.remove(); delete cols[k]; } });
   }
-  new EventSource('/overlay/live').onmessage = function(e){ var d = JSON.parse(e.data), s = d.on && d.split; render(s && s.step !== 'party' ? shape(s) : {}); };
+  /* Loot Split closed in the middle of a split: an old picture does not stay on somebody's stream. Open again, it comes back by itself */
+  var live = new EventSource('/overlay/live'), start = 0, lost = null;
+  live.onerror = function(){ lost = lost || setTimeout(function(){ render({}); }, 10000); };
+  live.onmessage = function(e){ clearTimeout(lost); lost = null; var d = JSON.parse(e.data); if (start && d.start !== start) return location.reload(); start = d.start; var s = d.on && d.split; render(s && s.step !== 'party' ? shape(s) : {}); };
 })();

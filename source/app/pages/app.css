@@ -15,7 +15,7 @@ h1,h2,h3{ font-family:var(--title); font-weight:700; } .num{ font-family:var(--t
 :focus-visible{ outline:3px solid var(--cream); outline-offset:2px; } .now :focus-visible{ outline-color:var(--ink-p); }
 
 /* ── the window ── */
-.app{ height:100%; display:grid; grid-template:64px minmax(0,1fr) auto / clamp(380px,37%,520px) minmax(0,1fr); gap:0 16px; padding:0 18px 12px; }
+.app{ height:100%; display:grid; grid-template:64px auto minmax(0,1fr) auto / clamp(380px,37%,520px) minmax(0,1fr); gap:0 16px; padding:0 18px 12px; }
 .topbar{ grid-column:1/-1; display:flex; align-items:center; gap:16px; min-width:0; }
 .brand{ display:flex; align-items:center; gap:12px; font:700 23px/1 var(--title); letter-spacing:.05em; color:var(--gold); white-space:nowrap; } .brand img{ width:38px; height:38px; } .brand small{ padding:4px 10px; border:1px solid var(--edge); border-radius:4px; font:500 14px/1 var(--text); letter-spacing:0; color:var(--dim); }
 .bar{ margin-left:auto; display:flex; align-items:center; gap:8px; } .state{ display:flex; align-items:center; gap:8px; margin-right:6px; font-size:15px; color:var(--dim); white-space:nowrap; } .state svg{ width:16px; height:16px; } .state.bad{ color:var(--ask); font-weight:700; }
@@ -148,3 +148,15 @@ dialog{ width:min(540px,92vw); max-height:88vh; margin:auto; padding:28px; overf
 .looknow h3{ margin:0; font-size:22px; } .role .num{ font-size:34px; }
 
 .choice, .choice small{ white-space:normal; max-width:100%; }
+/* streamers only: what viewers see, one big switch under the top bar. A word and a knob on the left or right, never only a colour */
+.air{ grid-column:1/-1; min-width:0; } .air:not(:empty){ padding-bottom:12px; }
+.app .btn.airsw,#menu button.airsw{ width:100%; height:58px; justify-content:flex-start; gap:14px; padding:6px 8px 6px 16px; border:2px solid var(--edge); font-size:18px; text-align:left; } .btn.airsw.on,#menu button.airsw.on{ border-color:var(--gold); } .btn.airsw > svg,#menu button.airsw > svg{ flex:none; width:24px; height:24px; color:var(--gold); } .btn.airsw:disabled{ opacity:1; cursor:default; border-style:dashed; }
+.airname{ flex:none; font:700 19px/1.2 var(--title); } .airnow{ flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:0 12px; padding-left:14px; border-left:1px solid var(--edge); } .airnow small{ font-size:15px; font-weight:500; color:var(--dim); }
+.airpill{ flex:none; display:flex; align-items:center; justify-content:center; gap:10px; min-width:112px; height:42px; padding:0 16px; border:2px solid #a8976c; border-radius:21px; background:#0f0c08; color:var(--cream); font-size:20px; font-weight:700; } .airpill i{ flex:none; width:20px; height:20px; border:3px solid #a8976c; border-radius:50%; } .on .airpill{ flex-direction:row-reverse; border-color:var(--gold); background:var(--gold); color:var(--gold-ink); } .on .airpill i{ border-color:var(--gold-ink); background:var(--gold-ink); } .airsw:disabled .airpill{ border-style:dashed; } .airsw:disabled .airpill i{ display:none; }
+#menu button.airsw{ height:auto; min-height:92px; flex-wrap:wrap; } #menu .airname{ flex:1; } #menu .airnow{ order:9; flex:1 0 100%; padding:0 0 4px; border:0; white-space:normal; }
+@media (max-width:1100px) and (min-width:880px){ .air .airnow small{ display:none; } } @media (max-width:879px){ .air:not(:empty){ padding:0; } .app .btn.airsw{ height:auto; min-height:92px; flex-wrap:wrap; gap:6px 12px; } .airname{ flex:1; } .airnow{ order:9; flex:1 0 100%; padding:0 0 4px; border:0; white-space:normal; } }
+@media (max-width:480px){ .app .btn.airsw{ padding-left:12px; gap:6px 9px; } .air .airname{ font-size:17px; } .air .airpill{ min-width:98px; padding:0 12px; } }
+/* a low window: the switch takes a line, so the soft words under the name give theirs, and the things in the chest stay whole */
+@media (max-height:800px) and (min-width:880px){ .air:not(:empty){ padding-bottom:8px; } .app .btn.airsw{ height:52px; } .app .airpill{ height:36px; } .app:has(.airsw) .now .hint{ display:none; } }
+/* the three steps into OBS */
+.gate.obs{ gap:16px; } .gate.obs p{ margin:0 0 8px; }

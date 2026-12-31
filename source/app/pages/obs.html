@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!-- Loot Split overlay. Drag this file into OBS, once.
+     OBS never tries a page again that was not there when OBS started. This file is always there: it waits until Loot Split
+     is open on this computer and then goes to the overlay. It asks nobody else and sends nothing. -->
+<html lang="en"><head><meta charset="utf-8"><title>Loot Split overlay</title>
+<style>html,body{ margin:0; background:transparent; } p{ display:none; } .look p{ display:block; max-width:600px; margin:80px auto; font:18px/1.5 system-ui,sans-serif; color:#eee; background:#222; padding:24px; border-radius:12px; }</style></head>
+<body><p>This is the Loot Split overlay for OBS. Drag this file from its folder into OBS and drop it on the picture. There is nothing to see here.</p>
+<script>
+(function(){
+  'use strict';
+  var PC = '127.0.0.1:4500', tries = 0;
+  if (!/ OBS\//.test(navigator.userAgent)) { document.body.className = 'look'; return; }   /* opened with a double click */
+  function look(){
+    var s = new WebSocket('ws://' + PC + '/overlay/here'), there = false;
+    s.onopen = function(){ there = true; s.close(); location.replace('http://' + PC + '/overlay'); };
+    s.onclose = function(){ if (!there) setTimeout(look, tries++ < 20 ? 3000 : 6000); };
+  }
+  look();
+})();
+</script></body></html>
