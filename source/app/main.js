@@ -15,7 +15,7 @@ const { textOf, json, file, body, live } = require('../lib/http'), { folderOf } 
 const HOME = globalThis.LOOT ? path.join(require('os').homedir(), 'LootSplit') : path.join(__dirname, '..', 'data');
 /* The number an update compares goes up by one each time. People see it as 2.0, 2.1 and so on (25 December 2026) */
 const nice = v => v >= 31 ? '2.' + (v - 31) : String(v);
-const START = Date.now(), VERSION = 42, STUCK = Number(process.env.STUCK) || 10e3, DEMO = process.argv.includes('--demo'), AGAIN = process.argv.includes('--again'), PORT = Number(process.env.PORT) || 4500, PARTY_PORT = Number(process.env.PARTY_PORT) || 4600;
+const START = Date.now(), VERSION = 43, STUCK = Number(process.env.STUCK) || 10e3, DEMO = process.argv.includes('--demo'), AGAIN = process.argv.includes('--again'), PORT = Number(process.env.PORT) || 4500, PARTY_PORT = Number(process.env.PARTY_PORT) || 4600;
 const DATA = process.env.DATA || path.join(HOME, DEMO ? 'demo' : ''), ONE = globalThis.LOOT, PARTY_PAGE = (process.env.PARTY_PAGE || (ONE && ONE.page) || '').replace(/\/$/, '');
 const NOTICE = 2;   // raise it when the words of the notice change (common/ui.js): then everybody sees it once more
 const OWN = require('./capture').quiet();   // installed with its own listening part: then it listens by itself, without a question from Windows
@@ -221,7 +221,7 @@ async function main() {
         if (!mayStop(req)) return json(res, 403, { error: 'Only its own window can do this.' });
         if (b.do === 'look') await news(true); else if (b.do === 'get') renew(who(req)).catch(e => { up.problem = e.message; dirty = true; }); else if (b.do === 'seen') { up.done = false; up.undone = 0; } else throw new Error('Unknown action.');
       }
-      else if (p === '/act') { keepPast(); const id = split.id, over = split.step === 'done'; pressed(b, who(req)); split.press(b); if (id && id !== split.id && !over && past.some(e => e.id === id)) { past = past.filter(e => e.id !== id); kept = ''; if (!DEMO) write('history.json', past); }   /* cancelled: never a finished split. Going on with it keeps it again */ if (b.do !== 'me') role = 'host'; if (split.step === 'done') keepPast(); }
+      else if (p === '/act') { keepPast(); const id = split.id, over = split.step === 'done'; pressed(b, who(req)); split.press(b); if (id && id !== split.id && !over && !b.keep && past.some(e => e.id === id)) { past = past.filter(e => e.id !== id); kept = ''; if (!DEMO) write('history.json', past); }   /* cancelled: never a finished split. Going on with it keeps it again */ if (b.do !== 'me') role = 'host'; if (split.step === 'done') keepPast(); }
       else if (p === '/party') { if (!Object.hasOwn(party, b.do)) throw new Error('Unknown action.'); await party[b.do](b); if (host.on) await syncHost(); }
       else if (p === '/history') { if (b.clear !== true) throw new Error('Unknown action.'); past = []; if (!DEMO) write('history.json', past); }
       else if (p === '/note') { if (!from || notes++ > 40) return json(res, 200, {}); console.warn('Its window: ' + String(b.text || '').replace(/\s+/g, ' ').slice(0, 300)); }

@@ -8,7 +8,7 @@ It's free, and your party needs nothing but a link.
 | Windows 10 and 11 | Mac (macOS 13.5 or newer) |
 |:---:|:---:|
 | **[⬇ Download for Windows](https://github.com/snurrgos/loot-split/raw/main/LootSplit-Setup.exe)** | **[⬇ Download for Mac](https://github.com/snurrgos/loot-split/raw/main/LootSplit.pkg)** |
-| version 2.11, 25 MB | version 2.11, 82 MB |
+| version 2.12, 25 MB | version 2.12, 82 MB |
 | [How to install it](docs/windows.md) | [How to install it](docs/mac.md) |
 
 Windows or your Mac will warn you the first time, because Loot Split has no paid signature. The install pages show what to press.
@@ -19,8 +19,8 @@ Windows or your Mac will warn you the first time, because Loot Split has no paid
 > ⚠️ **Do you have a version before 2.8? Please update.** Older versions counted any single thing worth more than 214,748 silver
 > far too low. 2.8 counts it with the full value your game shows.
 >
-> **What is tested:** version 2.11 has only been tried with a made-up game so far. It is version 2.10 with the picture for
-> streamers added, and 2.10 has been used on Windows in a real game, by the host only. Several people with Loot Split open in the same real split is not tested yet. Not tested yet: dragging the file for streamers into OBS on Windows or a Mac (it works in OBS on Linux), a long split, uninstalling on a Mac, and Intel Macs.
+> **What is tested:** version 2.12 has only been tried with a made-up game so far. It is version 2.10 with the picture for
+> streamers and “Close split” added, and 2.10 has been used on Windows in a real game, by the host only. Several people with Loot Split open in the same real split is not tested yet. Not tested yet: dragging the file for streamers into OBS on Windows or a Mac (it works in OBS on Linux), a long split, uninstalling on a Mac, and Intel Macs.
 
 > ⚠️ **Use it at your own risk.** Loot Split reads the game's network traffic, which Albion Online's terms may not allow, and that could affect your account.
 > It is an independent fan project. It is not affiliated with, endorsed by or sponsored by Sandbox Interactive GmbH or Albion Online.
@@ -32,7 +32,7 @@ Windows or your Mac will warn you the first time, because Loot Split has no paid
 3. **Take.** Everybody at once, or one at a time: press a name, and that person takes. You see who took what. Drag a name to move it. “Copy for party chat” gives you a text to paste in the game.
 4. **Pay each other.** It says who pays whom. You trade the silver in the game yourselves.
 
-**Undo** takes back your last press. **Cancel split** or **Main page** at the top takes you back to the start, and the split is kept.
+**Undo** takes back your last press. Done? **Close split** at the top ends it at any time and keeps it in Earlier splits. **Cancel split** is for one that went wrong: it is not kept there.
 
 | Scan the chests | Take the loot | Settle up |
 |:---:|:---:|:---:|
