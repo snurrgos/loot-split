@@ -8,7 +8,7 @@ It's free, and your party needs nothing but a link.
 | Windows 10 and 11 | Mac (macOS 13.5 or newer) |
 |:---:|:---:|
 | **[⬇ Download for Windows](https://github.com/snurrgos/loot-split/raw/main/LootSplit-Setup.exe)** | **[⬇ Download for Mac](https://github.com/snurrgos/loot-split/raw/main/LootSplit.pkg)** |
-| version 2.12, 25 MB | version 2.12, 82 MB |
+| version 2.13, 25 MB | version 2.13, 82 MB |
 | [How to install it](docs/windows.md) | [How to install it](docs/mac.md) |
 
 Windows or your Mac will warn you the first time, because Loot Split has no paid signature. The install pages show what to press.
@@ -19,7 +19,7 @@ Windows or your Mac will warn you the first time, because Loot Split has no paid
 > ⚠️ **Do you have a version before 2.8? Please update.** Older versions counted any single thing worth more than 214,748 silver
 > far too low. 2.8 counts it with the full value your game shows.
 >
-> **What is tested:** version 2.12 has only been tried with a made-up game so far. It is version 2.10 with the picture for
+> **What is tested:** version 2.13 has only been tried with a made-up game so far. It is version 2.10 with the picture for
 > streamers and “Close split” added, and 2.10 has been used on Windows in a real game, by the host only. Several people with Loot Split open in the same real split is not tested yet. Not tested yet: dragging the file for streamers into OBS on Windows or a Mac (it works in OBS on Linux), a long split, uninstalling on a Mac, and Intel Macs.
 
 > ⚠️ **Use it at your own risk.** Loot Split reads the game's network traffic, which Albion Online's terms may not allow, and that could affect your account.
